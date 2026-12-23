@@ -152,7 +152,7 @@ function runSession(items) {
         if (isRetry) return null;
         results.push(correct);
         sky.replaceChildren(drawConstellation(figure, total, results, { sparkle: correct }));
-        return correct ? 'Зажглась новая звезда' : 'Слово ещё раз встретится в конце';
+        return correct ? null : 'Слово ещё раз встретится в конце';
       },
       onDone: ({ correct, answer }) => {
         done++;

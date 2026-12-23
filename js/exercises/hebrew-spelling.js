@@ -1,11 +1,34 @@
 // Упражнение: предложение на иврите, в слове пропущены буквы, нужно выбрать правильные.
-// onAnswer(correct) — вызывается сразу после последней буквы, возвращает подпись под ответом;
+// onAnswer(correct) — вызывается сразу после последней буквы, возвращает подпись под ответом или null;
 // onDone({ correct, answer }) — после «Дальше». correct: все буквы выбраны верно с первого раза;
 // answer — слово так, как его написал ученик.
 
 import { NO_LETTER, spell } from '../hebrew.js';
 import { shuffle } from '../srs.js';
 import { h } from '../dom.js';
+
+const PRAISES = [
+  'Правильно!',
+  'Молодец!',
+  'Так держать!',
+  'Отлично!',
+  'Умница!',
+  'Здорово!',
+  'Супер!',
+  'Верно!',
+  'Точно!',
+  'Прекрасно!',
+  'Замечательно!',
+  'Блестяще!',
+];
+let lastPraise = null;
+
+// Случайная похвала, но не та же, что в прошлый раз.
+function nextPraise() {
+  const others = PRAISES.filter((p) => p !== lastPraise);
+  lastPraise = others[Math.floor(Math.random() * others.length)];
+  return lastPraise;
+}
 
 const label = (letter) => (letter === NO_LETTER ? 'без буквы' : letter);
 const quoted = (letter) => h('bdi', letter === NO_LETTER ? {} : { class: 'he', lang: 'he' }, `«${label(letter)}»`);
@@ -94,7 +117,7 @@ export function renderHebrewSpelling(root, item, { onAnswer, onDone }) {
 
   function finish() {
     const note = onAnswer(allRight);
-    if (allRight) feedback.append(h('p', { class: 'praise' }, 'Правильно!'));
+    if (allRight) feedback.append(h('p', { class: 'praise' }, nextPraise()));
     if (note) feedback.append(h('p', { class: 'note' }, note));
     actions.replaceChildren(next);
     next.focus();
