@@ -4,6 +4,7 @@ import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle } from './
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
 import { dayFigure, drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { renderCalendar } from './calendar.js';
+import { searchKey } from './hebrew.js';
 import { h } from './dom.js';
 
 // Новый тип упражнения: написать render-функцию и добавить её сюда.
@@ -71,7 +72,6 @@ function showLogin() {
 
 // ---------- Меню ----------
 
-function todayBlock(items) {
 // День целиком: сколько слов осталось и как отвечены уже пройденные (true — верно с первого раза).
 function dayProgress(items) {
   const states = items.map((item) => state.progress.get(item.id));
@@ -82,6 +82,7 @@ function dayProgress(items) {
   return { left: states.filter((p) => isDue(p)).length, results };
 }
 
+function todayBlock(items) {
   if (items.length === 0) return [h('h1', { class: 'today' }, 'Слов пока нет')];
 
   const { left, results } = dayProgress(items);
@@ -257,6 +258,50 @@ function calendarTab() {
   return [loadInto(h('div'), loadAttempts, renderCalendar)];
 }
 
+const WORDS_PER_PAGE = 20;
+
+// Таблица слов с поиском: сначала первые 20, по кнопке — ещё по 20.
+function wordList(rows) {
+  let limit = WORDS_PER_PAGE;
+  const list = h('div');
+  const more = h('button', {
+    class: 'link',
+    type: 'button',
+    onclick: () => {
+      limit += WORDS_PER_PAGE;
+      update();
+    },
+  });
+  const search = h('input', {
+    type: 'search',
+    class: 'search',
+    dir: 'auto',
+    placeholder: 'Найти слово',
+    'aria-label': 'Найти слово',
+    autocomplete: 'off',
+    oninput: () => {
+      limit = WORDS_PER_PAGE;
+      update();
+    },
+  });
+
+  function update() {
+    const query = searchKey(search.value);
+    const found = rows.filter(({ item }) => searchKey(item.parsed.plain).includes(query));
+    const left = found.length - limit;
+    list.replaceChildren(
+      query && found.length === 0
+        ? h('p', { class: 'muted' }, 'Ничего не нашлось.')
+        : table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], found.slice(0, limit).map(wordRow)),
+    );
+    more.hidden = left <= 0;
+    more.textContent = `Показать ещё ${Math.min(left, WORDS_PER_PAGE)} из ${left}`;
+  }
+
+  update();
+  return [search, list, more];
+}
+
 function wordsTab() {
   const rows = allItems(state.sets)
     .map((item) => ({ item, p: state.progress.get(item.id) }))
@@ -265,7 +310,7 @@ function wordsTab() {
         (b.p?.wrong_count ?? -1) - (a.p?.wrong_count ?? -1) || (a.p?.box ?? 0) - (b.p?.box ?? 0),
     );
   return [
-    table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], rows.map(wordRow)),
+    ...wordList(rows),
     h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
     h('h2', {}, 'Последние ошибки'),
     loadInto(h('div'), loadRecentMistakes, (list) =>

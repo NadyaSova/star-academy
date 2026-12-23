@@ -25,6 +25,10 @@ const CONFUSABLE = [
 const toBase = (ch) => FINAL_TO_BASE[ch] ?? ch;
 const toFinal = (ch) => BASE_TO_FINAL[ch] ?? ch;
 
+// Вид слова для поиска: без огласовок, конечные буквы как обычные.
+export const searchKey = (text) =>
+  [...text.trim().replace(/[\u0591-\u05C7]/g, '')].map(toBase).join('');
+
 function autoOptions(base, isLast) {
   const set = new Set([base]);
   for (const group of CONFUSABLE) {

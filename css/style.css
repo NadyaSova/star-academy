@@ -183,6 +183,8 @@ input {
 /* Статистика */
 .stats h2 { margin: 32px 0 14px; font-size: 22px; line-height: 30px; }
 .stats .muted { margin-top: 14px; font-size: 16px; line-height: 23px; color: var(--muted); }
+.stats .search { height: 50px; margin: 0 0 16px; font-size: 17px; }
+.stats .link { margin-top: 8px; }
 
 .tabs { display: flex; gap: 4px; margin: 16px 0 20px; padding: 4px; border-radius: 26px; background: var(--field); }
 .tabs button { flex: 1; min-height: 44px; border-radius: 22px; font-size: 17px; font-weight: 800; color: var(--muted); }
@@ -229,9 +231,9 @@ td .new { color: var(--muted); }
 @media (max-height: 720px) {
   .constellation { width: 140px; margin-top: 4px; }
   .constellation.medium { width: 170px; margin-top: 8px; }
+  .constellation.day { width: 230px; margin-top: 4px; }
   .constellation.large { width: 250px; margin-top: 12px; }
   .sentence { margin-top: 18px; }
-  .constellation.day { width: 230px; margin-top: 4px; }
   .feedback { margin-top: 14px; }
   .options button { width: min(124px, calc(50% - 12px)); font-size: 70px; }
   .question { margin-bottom: 14px; }
