@@ -45,8 +45,8 @@ export function shuffle(arr) {
   return a;
 }
 
-// Набор на сегодня: сначала слова, которые пора повторить, потом немного новых.
-export function pickSession(items, progress, { maxTotal = 20, maxNew = 8 } = {}, day = today()) {
+// Подход: сначала слова, которые пора повторить, потом новые.
+export function pickSession(items, progress, { maxTotal = 20 } = {}, day = today()) {
   const review = items
     .filter((i) => progress.has(i.id) && progress.get(i.id).due_date <= day)
     .sort((a, b) => {
@@ -56,6 +56,6 @@ export function pickSession(items, progress, { maxTotal = 20, maxNew = 8 } = {},
     });
   const fresh = shuffle(items.filter((i) => !progress.has(i.id)));
   const picked = review.slice(0, maxTotal);
-  picked.push(...fresh.slice(0, Math.min(maxNew, maxTotal - picked.length)));
+  picked.push(...fresh.slice(0, maxTotal - picked.length));
   return shuffle(picked);
 }

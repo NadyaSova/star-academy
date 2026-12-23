@@ -80,10 +80,12 @@ function todayBlock(items) {
       h('p', { class: 'today done' }, 'На сегодня', h('br'), 'всё повторено'),
     ];
   }
+  // Всё задание на сегодня: слова, которым подошёл срок, и все новые. Подход — только его часть.
+  const dueCount = items.filter((item) => isDue(state.progress.get(item.id))).length;
   return [
     constellation('medium', state.figure, session.length, []),
-    h('p', { class: 'today' }, `На сегодня ${wordCount(session.length)}`),
-    h('button', { class: 'big', onclick: () => runSession(session) }, 'Повторение'),
+    h('p', { class: 'today' }, `На сегодня ${wordCount(dueCount)}`),
+    h('button', { class: 'big', onclick: () => runSession(session) }, `Начать подход: ${wordCount(session.length)}`),
   ];
 }
 
