@@ -194,26 +194,36 @@ input {
 .stats .month h2 { margin: 0; }
 .month-button { width: 44px; height: 44px; font-size: 32px; line-height: 1; color: var(--soft); }
 .month-button:disabled { opacity: .25; }
-.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.weekday { padding-bottom: 4px; text-align: center; font-size: 14px; line-height: 20px; color: var(--muted); }
-.day {
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; }
+.weekday { text-align: center; font-size: 14px; line-height: 24px; color: var(--muted); }
+.cal-day {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 84px;
+  justify-content: flex-start;
+  height: 60px;
   padding: 4px 0;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 18px;
+  color: var(--muted);
 }
-.day.active { background: var(--field); }
-.day.today-cell { border-color: var(--stroke); }
-.day-date { font-size: 12px; line-height: 16px; color: var(--muted); }
-.day-words { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--light); }
-.day-details { display: flex; flex-direction: column; align-items: center; font-size: 14px; line-height: 17px; font-weight: 800; }
-.day-fresh { color: var(--star); }
-.day-wrong { color: var(--miss); }
-.legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
-.legend b { font-size: inherit; line-height: inherit; font-weight: 800; }
+button.cal-day { color: var(--light); }
+.cal-day[aria-pressed="true"] { border-color: var(--stroke); background: var(--field); }
+.cal-star { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+.cal-star svg { display: block; width: 100%; }
+.cal-star.empty::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+
+.day-card { margin-top: 16px; padding: 18px 16px; border-radius: 28px; background: var(--field); text-align: center; }
+.day-card h3 { margin: 0 0 10px; font-size: 19px; line-height: 26px; font-weight: 800; }
+.stats .day-card .muted { margin: 0; }
+.facts { display: flex; }
+.fact { flex: 1; min-width: 0; }
+.fact b { display: block; font-size: 34px; line-height: 40px; font-weight: 800; }
+.fact span { font-size: 16px; line-height: 22px; color: var(--soft); }
+.fact.fresh b { color: var(--star); }
+.fact.wrong b { color: var(--miss); }
 
 .table-box { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 17px; }
