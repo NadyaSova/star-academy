@@ -1,0 +1,61 @@
+{
+  "window.title": "УЧЕБА —${dirty}${activeEditorShort}${separator}${appName}",
+  "workbench.colorCustomizations": {
+    "editor.background": "#FDFCFA",
+    "editor.lineHighlightBackground": "#F6F3EF",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#DDBFA880",
+    "editor.inactiveSelectionBackground": "#DDBFA84D",
+    "editorGutter.background": "#FDFCFA",
+    "editorLineNumber.foreground": "#A8A09A",
+    "editorLineNumber.activeForeground": "#6B4A36",
+    "editorWidget.background": "#F7F4F1",
+    "editorCursor.foreground": "#9A4F24",
+    "editorGroupHeader.tabsBackground": "#F1EDE9",
+
+    "tab.activeBackground": "#FDFCFA",
+    "tab.inactiveBackground": "#F1EDE9",
+    "tab.activeBorder": "#A65A2E",
+    "tab.activeBorderTop": "#A65A2E",
+    "tab.border": "#E5DFD9",
+
+    "sideBar.background": "#F6F3F0",
+    "sideBar.border": "#E5DFD9",
+    "sideBarSectionHeader.background": "#EEE9E4",
+    "list.activeSelectionBackground": "#E6D5C8",
+    "list.activeSelectionForeground": "#3A2417",
+    "list.inactiveSelectionBackground": "#EBE1D9",
+    "list.hoverBackground": "#EFE9E4",
+    "list.highlightForeground": "#9A4F24",
+
+    "activityBar.background": "#EBE5DF",
+    "activityBar.foreground": "#7A3F1D",
+    "activityBar.inactiveForeground": "#8F857D",
+    "activityBar.activeBorder": "#A65A2E",
+    "activityBarBadge.background": "#A65A2E",
+    "activityBarBadge.foreground": "#FFFFFF",
+
+    "titleBar.activeBackground": "#9A5530",
+    "titleBar.activeForeground": "#FFFFFF",
+    "titleBar.inactiveBackground": "#E3D8CF",
+    "titleBar.inactiveForeground": "#6B5A4E",
+
+    "statusBar.background": "#E3D8CF",
+    "statusBar.foreground": "#4A3324",
+    "statusBar.noFolderBackground": "#E3D8CF",
+
+    "panel.background": "#F9F7F4",
+    "panel.border": "#E5DFD9",
+    "terminal.background": "#F9F7F4",
+
+    "input.background": "#FFFFFF",
+    "dropdown.background": "#FFFFFF",
+    "button.background": "#A65A2E",
+    "button.foreground": "#FFFFFF",
+    "button.hoverBackground": "#8C4A24",
+    "badge.background": "#A65A2E",
+    "badge.foreground": "#FFFFFF",
+    "progressBar.background": "#A65A2E",
+    "focusBorder": "#A65A2E"
+  }
+}
