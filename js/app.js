@@ -1,7 +1,8 @@
 import { supabase, getUser, signIn, signOut, loadProgress, saveResult, loadRecentMistakes } from './db.js';
 import { loadSets, allItems } from './data.js';
-import { nextState, pickSession, isDue, shuffle } from './srs.js';
+import { MAX_BOX, nextState, pickSession, isDue, shuffle } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
+import { drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { h } from './dom.js';
 
 // Новый тип упражнения: написать render-функцию и добавить её сюда.
@@ -10,32 +11,39 @@ const EXERCISES = {
 };
 
 const app = document.getElementById('app');
-const state = { user: null, sets: [], errors: [], progress: new Map() };
+const state = { user: null, sets: [], errors: [], progress: new Map(), figure: randomFigure() };
 
 function show(...children) {
   app.replaceChildren(...children.filter(Boolean));
   window.scrollTo(0, 0);
 }
 
-function errorBox(message) {
-  return h('div', { class: 'card error' }, message);
+function errorBox(...message) {
+  return h('div', { class: 'error' }, ...message);
 }
+
+function constellation(size, ...args) {
+  const el = drawConstellation(...args);
+  if (size) el.classList.add(size);
+  return el;
+}
+
+function wordCount(n) {
+  const form = { one: 'слово', few: 'слова' }[new Intl.PluralRules('ru').select(n)] ?? 'слов';
+  return `${n} ${form}`;
+}
+
+const link = (text, onclick) => h('button', { class: 'link', type: 'button', onclick }, text);
 
 // ---------- Вход ----------
 
-function showLogin(message) {
-  const email = h('input', { type: 'email', placeholder: 'Email', autocomplete: 'username', required: true });
-  const password = h('input', {
-    type: 'password',
-    placeholder: 'Пароль',
-    autocomplete: 'current-password',
-    required: true,
-  });
-  const status = h('div', { class: 'error' }, message ?? '');
+function showLogin() {
+  const email = h('input', { type: 'email', autocomplete: 'username', required: true });
+  const password = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const status = h('div', { class: 'error', role: 'alert' });
   const form = h(
     'form',
     {
-      class: 'card',
       onsubmit: async (e) => {
         e.preventDefault();
         status.textContent = '';
@@ -43,135 +51,137 @@ function showLogin(message) {
           await signIn(email.value.trim(), password.value);
           await start();
         } catch (err) {
-          status.textContent = 'Не получилось войти: ' + err.message;
+          status.textContent =
+            err.code === 'invalid_credentials'
+              ? 'Не получилось войти. Проверь email и пароль.'
+              : 'Не получилось войти: ' + err.message;
         }
       },
     },
-    h('h1', {}, 'Привет! 👋'),
-    email,
-    password,
-    h('button', { class: 'big', type: 'submit' }, 'Войти'),
+    constellation('medium', state.figure, 14, Array(5).fill(true)),
+    h('h1', { class: 'title' }, 'Привет!'),
+    h('label', {}, 'Email', email),
+    h('label', {}, 'Пароль', password),
     status,
+    h('div', { class: 'bottom' }, h('button', { class: 'big', type: 'submit' }, 'Войти')),
   );
   show(form);
 }
 
 // ---------- Меню ----------
 
-function showMenu() {
-  const items = allItems(state.sets);
-  const due = items.filter((i) => isDue(state.progress.get(i.id))).length;
+function todayBlock(items) {
+  if (items.length === 0) return [h('p', { class: 'today' }, 'Слов пока нет')];
 
+  const session = pickSession(items, state.progress);
+  if (session.length === 0) {
+    return [
+      constellation('medium', state.figure, 14, Array(14).fill(true)),
+      h('p', { class: 'today done' }, 'На сегодня', h('br'), 'всё повторено'),
+    ];
+  }
+  return [
+    constellation('medium', state.figure, session.length, []),
+    h('p', { class: 'today' }, `На сегодня ${wordCount(session.length)}`),
+    h('button', { class: 'big', onclick: () => runSession(session) }, 'Повторение'),
+  ];
+}
+
+function showMenu() {
   show(
     h(
       'div',
       { class: 'topbar' },
       h('h1', {}, 'Тренировка'),
-      h('button', { class: 'secondary', onclick: async () => { await signOut(); showLogin(); } }, 'Выйти'),
+      link('Выйти', async () => {
+        await signOut();
+        showLogin();
+      }),
     ),
     state.errors.length
-      ? errorBox(h('div', {}, h('b', {}, 'Ошибки в заданиях:'), h('ul', {}, state.errors.map((e) => h('li', {}, e)))))
+      ? errorBox(h('b', {}, 'Ошибки в заданиях:'), h('ul', {}, state.errors.map((e) => h('li', {}, e))))
       : null,
-    h(
-      'div',
-      { class: 'card' },
+    ...todayBlock(allItems(state.sets)),
+    state.sets.length ? h('h2', {}, 'Наборы') : null,
+    ...state.sets.map((set, i) =>
       h(
         'button',
         {
-          class: 'big',
-          disabled: due === 0,
-          onclick: () => runSession(pickSession(items, state.progress), 'Повторение'),
+          class: 'set-button',
+          disabled: set.items.length === 0,
+          onclick: () => runSession(shuffle(set.items)),
         },
-        items.length === 0
-          ? 'Слов пока нет'
-          : due
-            ? `Повторение на сегодня (${Math.min(due, 20)})`
-            : 'На сегодня всё повторено ✅',
+        drawPlanet(i, set.items.length),
+        h('span', { class: 'set-title' }, set.title),
+        h('span', { class: 'set-count' }, wordCount(set.items.length)),
       ),
     ),
-    h(
-      'div',
-      { class: 'card' },
-      h('h2', {}, 'Наборы'),
-      state.sets.map((set) =>
-        h(
-          'button',
-          {
-            class: 'set-button secondary',
-            disabled: set.items.length === 0,
-            onclick: () => runSession(shuffle(set.items), set.title),
-          },
-          `${set.title} (${set.items.length})`,
-        ),
-      ),
-    ),
-    h('button', { class: 'secondary', onclick: showStats }, '📊 Статистика'),
+    h('div', { class: 'bottom topbar' }, h('span'), link('Статистика', showStats), h('span')),
   );
 }
 
 // ---------- Занятие ----------
 
-function runSession(items, title) {
+function runSession(items) {
   if (items.length === 0) return showMenu();
 
+  const total = items.length;
+  const figure = state.figure;
   const queue = [...items];
   const retried = new Set(); // слова с ошибкой повторяются ещё раз в конце занятия
-  let firstTryCorrect = 0;
+  const results = []; // ответы с первого раза, по одному на звезду
   let done = 0;
 
-  const bar = h('div');
-  const counter = h('span', { class: 'muted' });
-  const exercise = h('div');
-  const warning = h('div', { class: 'error' });
+  const counter = h('span');
+  const sky = h('div');
+  const exercise = h('div', { class: 'exercise' });
+  const warning = errorBox();
 
-  show(
-    h(
-      'div',
-      { class: 'topbar' },
-      h('b', {}, title),
-      counter,
-      h('button', { class: 'secondary', onclick: showMenu }, 'В меню'),
-    ),
-    h('div', { class: 'progress' }, bar),
-    exercise,
-    warning,
-  );
+  show(h('div', { class: 'topbar' }, link('В меню', showMenu), counter), sky, exercise, warning);
 
   function nextItem() {
     if (queue.length === 0) return finish();
     const item = queue.shift();
-    bar.style.width = `${(done / (done + queue.length + 1)) * 100}%`;
-    counter.textContent = `${done + 1} / ${done + queue.length + 1}`;
+    const isRetry = done >= total;
+    counter.textContent = isRetry ? `Повтор ${done - total + 1} из ${retried.size}` : `${done + 1} из ${total}`;
+    sky.replaceChildren(drawConstellation(figure, total, results));
+    window.scrollTo(0, 0);
 
-    EXERCISES[item.type](exercise, item, async ({ correct, answer }) => {
-      done++;
-      if (!retried.has(item.id)) {
-        if (correct) firstTryCorrect++;
-        const newState = nextState(state.progress.get(item.id), correct);
-        state.progress.set(item.id, { item_id: item.id, ...newState });
-        saveResult(state.user.id, item.id, newState, { expected: item.parsed.plain, answer, correct }).catch(
-          (err) => (warning.textContent = 'Результат не сохранился: ' + err.message),
-        );
-        if (!correct) {
-          retried.add(item.id);
-          queue.push(item);
+    EXERCISES[item.type](exercise, item, {
+      onAnswer: (correct) => {
+        if (isRetry) return null;
+        results.push(correct);
+        sky.replaceChildren(drawConstellation(figure, total, results, { sparkle: correct }));
+        return correct ? 'Зажглась новая звезда' : 'Слово ещё раз встретится в конце';
+      },
+      onDone: ({ correct, answer }) => {
+        done++;
+        if (!isRetry) {
+          const newState = nextState(state.progress.get(item.id), correct);
+          state.progress.set(item.id, { item_id: item.id, ...newState });
+          saveResult(state.user.id, item.id, newState, { expected: item.parsed.plain, answer, correct }).catch(
+            (err) => (warning.textContent = 'Результат не сохранился: ' + err.message),
+          );
+          if (!correct) {
+            retried.add(item.id);
+            queue.push(item);
+          }
         }
-      }
-      nextItem();
+        nextItem();
+      },
     });
   }
 
   function finish() {
-    const total = items.length;
+    const correct = results.filter(Boolean).length;
+    state.figure = randomFigure();
     show(
-      h(
-        'div',
-        { class: 'card center' },
-        h('h1', {}, firstTryCorrect === total ? 'Отлично! 🌟' : 'Готово! 👍'),
-        h('p', { class: 'score' }, `С первого раза правильно: ${firstTryCorrect} из ${total}`),
-        warning,
-        h('button', { class: 'big', onclick: showMenu }, 'В меню'),
-      ),
+      h('h1', { class: 'title' }, correct === total ? 'Отлично!' : 'Готово!'),
+      constellation('large', figure, total, results),
+      h('p', { class: 'score' }, `${correct} из ${total}`),
+      h('p', { class: 'subtitle' }, 'Правильно с первого раза'),
+      warning,
+      h('div', { class: 'bottom' }, h('button', { class: 'big', onclick: showMenu }, 'В меню')),
     );
   }
 
@@ -180,60 +190,71 @@ function runSession(items, title) {
 
 // ---------- Статистика (для мамы) ----------
 
-async function showStats() {
-  const back = h('button', { class: 'secondary', onclick: showMenu }, 'В меню');
-  const body = h('div', { class: 'card' }, 'Загрузка…');
-  show(h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), back), body);
+function table(headers, rows) {
+  return h(
+    'div',
+    { class: 'table-box' },
+    h(
+      'table',
+      {},
+      h('thead', {}, h('tr', {}, headers.map((text) => h('th', { scope: 'col' }, text)))),
+      h('tbody', {}, rows.map((cells) => h('tr', {}, cells.map((cell) => h('td', {}, cell))))),
+    ),
+  );
+}
 
-  const items = allItems(state.sets);
-  const rows = items
-    .map((i) => ({ item: i, p: state.progress.get(i.id) }))
+const hebrew = (text, extra = '') => h('bdi', { class: `he ${extra}`, lang: 'he' }, text);
+
+function shortDate(date) {
+  return `${date.getDate()}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function wordRow({ item, p }) {
+  const wrong = p?.wrong_count ?? 0;
+  const answers = wrong + (p?.correct_count ?? 0);
+  return [
+    hebrew(item.parsed.plain),
+    p ? drawBrightness(p.box, MAX_BOX) : h('span', { class: 'new' }, 'новое'),
+    answers ? `${wrong} из ${answers}` : '—',
+    isDue(p) ? 'сегодня' : shortDate(new Date(`${p.due_date}T00:00`)),
+  ];
+}
+
+async function showStats() {
+  const rows = allItems(state.sets)
+    .map((item) => ({ item, p: state.progress.get(item.id) }))
     .sort(
       (a, b) =>
         (b.p?.wrong_count ?? -1) - (a.p?.wrong_count ?? -1) || (a.p?.box ?? 0) - (b.p?.box ?? 0),
     );
+  const mistakes = h('div', {}, h('p', { class: 'muted' }, 'Загрузка…'));
 
-  const table = h(
-    'table',
-    {},
-    h('tr', {}, h('th', {}, 'Слово'), h('th', {}, 'Коробка'), h('th', {}, '✓'), h('th', {}, '✗'), h('th', {}, 'Повторить')),
-    rows.map(({ item, p }) =>
-      h(
-        'tr',
-        {},
-        h('td', { class: 'he' }, item.parsed.plain),
-        h('td', {}, p ? `${p.box} / 5` : 'новое'),
-        h('td', {}, p?.correct_count ?? 0),
-        h('td', {}, p?.wrong_count ?? 0),
-        h('td', {}, p?.due_date ?? '—'),
-      ),
+  show(
+    h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), link('В меню', showMenu)),
+    h(
+      'div',
+      { class: 'stats' },
+      h('h2', {}, 'Слова'),
+      table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], rows.map(wordRow)),
+      h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
+      h('h2', {}, 'Последние ошибки'),
+      mistakes,
     ),
   );
 
-  let mistakes;
   try {
     const list = await loadRecentMistakes();
-    mistakes = list.length
-      ? h(
-          'table',
-          {},
-          h('tr', {}, h('th', {}, 'Написала'), h('th', {}, 'Правильно'), h('th', {}, 'Когда')),
-          list.map((m) =>
-            h(
-              'tr',
-              {},
-              h('td', { class: 'he wrong' }, m.answer),
-              h('td', { class: 'he' }, m.expected),
-              h('td', {}, new Date(m.created_at).toLocaleDateString('ru-RU')),
-            ),
-          ),
-        )
-      : h('p', { class: 'muted' }, 'Ошибок пока нет.');
+    mistakes.replaceChildren(
+      list.length
+        ? table(
+            ['Написала', 'Правильно', 'Когда'],
+            list.map((m) => [hebrew(m.answer, 'wrong'), hebrew(m.expected), shortDate(new Date(m.created_at))]),
+          )
+        : h('p', { class: 'muted' }, 'Ошибок пока нет.'),
+    );
   } catch (err) {
-    mistakes = h('p', { class: 'error' }, 'Не удалось загрузить: ' + err.message);
+    mistakes.replaceChildren(errorBox('Не удалось загрузить: ' + err.message));
   }
-
-  body.replaceChildren(h('h2', {}, 'Слова'), table, h('h2', {}, 'Последние ошибки'), mistakes);
 }
 
 // ---------- Запуск ----------
@@ -242,7 +263,7 @@ async function start() {
   state.user = await getUser();
   if (!state.user) return showLogin();
 
-  show(h('div', { class: 'card' }, 'Загрузка…'));
+  show(h('p', { class: 'loading' }, 'Загрузка…'));
   try {
     const [{ sets, errors }, progress] = await Promise.all([loadSets(), loadProgress()]);
     Object.assign(state, { sets, errors, progress });
