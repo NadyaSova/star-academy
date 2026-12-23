@@ -47,7 +47,7 @@ function showLogin(message) {
         }
       },
     },
-    h('h1', {}, 'Привет, Майя! 👋'),
+    h('h1', {}, 'Привет! 👋'),
     email,
     password,
     h('button', { class: 'big', type: 'submit' }, 'Войти'),
@@ -82,7 +82,11 @@ function showMenu() {
           disabled: due === 0,
           onclick: () => runSession(pickSession(items, state.progress), 'Повторение'),
         },
-        due ? `Повторение на сегодня (${Math.min(due, 20)})` : 'На сегодня всё повторено ✅',
+        items.length === 0
+          ? 'Слов пока нет'
+          : due
+            ? `Повторение на сегодня (${Math.min(due, 20)})`
+            : 'На сегодня всё повторено ✅',
       ),
     ),
     h(

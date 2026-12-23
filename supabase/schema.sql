@@ -1,14 +1,16 @@
--- Схема базы. Уже применена к проекту maya-learning (миграция initial_schema).
+-- Схема базы. Уже применена к проекту Supabase (миграции initial_schema и sets_per_user).
 -- Файл хранится для истории и на случай, если проект придётся создать заново.
 
--- Наборы заданий и сами задания. Читать может любой вошедший пользователь,
--- менять — только администратор (через панель Supabase или MCP).
+-- Наборы заданий и сами задания. Пользователь видит только свои наборы (sets.user_id),
+-- менять их может только администратор (через панель Supabase или MCP).
 create table public.sets (
   id         bigint generated always as identity primary key,
+  user_id    uuid references auth.users on delete cascade,
   type       text not null,              -- 'hebrew-spelling'
   title      text not null,
   created_at timestamptz not null default now()
 );
+create index sets_user_id on public.sets (user_id);
 
 create table public.items (
   id         bigint generated always as identity primary key,
@@ -47,10 +49,15 @@ alter table public.items    enable row level security;
 alter table public.progress enable row level security;
 alter table public.attempts enable row level security;
 
-create policy "sets: read when signed in" on public.sets
-  for select to authenticated using (true);
-create policy "items: read when signed in" on public.items
-  for select to authenticated using (true);
+create policy "sets: own rows" on public.sets
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+create policy "items: rows of own sets" on public.items
+  for select to authenticated
+  using (exists (
+    select 1 from public.sets s
+    where s.id = items.set_id and s.user_id = (select auth.uid())
+  ));
 
 -- Каждый пользователь видит и меняет только свой прогресс.
 create policy "progress: own rows" on public.progress
