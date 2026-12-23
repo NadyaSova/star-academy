@@ -1,8 +1,9 @@
-import { supabase, getUser, signIn, signOut, loadProgress, saveResult, loadRecentMistakes } from './db.js';
+import { supabase, getUser, signIn, signOut, loadProgress, saveResult, loadAttempts, loadRecentMistakes } from './db.js';
 import { loadSets, allItems } from './data.js';
 import { MAX_BOX, nextState, pickSession, isDue, shuffle } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
 import { drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
+import { renderCalendar } from './calendar.js';
 import { h } from './dom.js';
 
 // Новый тип упражнения: написать render-функцию и добавить её сюда.
@@ -222,41 +223,61 @@ function wordRow({ item, p }) {
   ];
 }
 
-async function showStats() {
+// Показывает «Загрузка…», потом результат render(данные) или ошибку.
+function loadInto(el, load, render) {
+  el.replaceChildren(h('p', { class: 'muted' }, 'Загрузка…'));
+  load()
+    .then((data) => el.replaceChildren(render(data)))
+    .catch((err) => el.replaceChildren(errorBox('Не удалось загрузить: ' + err.message)));
+  return el;
+}
+
+function calendarTab() {
+  return [loadInto(h('div'), loadAttempts, renderCalendar)];
+}
+
+function wordsTab() {
   const rows = allItems(state.sets)
     .map((item) => ({ item, p: state.progress.get(item.id) }))
     .sort(
       (a, b) =>
         (b.p?.wrong_count ?? -1) - (a.p?.wrong_count ?? -1) || (a.p?.box ?? 0) - (b.p?.box ?? 0),
     );
-  const mistakes = h('div', {}, h('p', { class: 'muted' }, 'Загрузка…'));
-
-  show(
-    h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), link('В меню', showMenu)),
-    h(
-      'div',
-      { class: 'stats' },
-      h('h2', {}, 'Слова'),
-      table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], rows.map(wordRow)),
-      h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
-      h('h2', {}, 'Последние ошибки'),
-      mistakes,
-    ),
-  );
-
-  try {
-    const list = await loadRecentMistakes();
-    mistakes.replaceChildren(
+  return [
+    table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], rows.map(wordRow)),
+    h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
+    h('h2', {}, 'Последние ошибки'),
+    loadInto(h('div'), loadRecentMistakes, (list) =>
       list.length
         ? table(
             ['Написала', 'Правильно', 'Когда'],
             list.map((m) => [hebrew(m.answer, 'wrong'), hebrew(m.expected), shortDate(new Date(m.created_at))]),
           )
         : h('p', { class: 'muted' }, 'Ошибок пока нет.'),
-    );
-  } catch (err) {
-    mistakes.replaceChildren(errorBox('Не удалось загрузить: ' + err.message));
+    ),
+  ];
+}
+
+const STATS_TABS = [
+  { title: 'Календарь', render: calendarTab },
+  { title: 'Слова', render: wordsTab },
+];
+
+function showStats() {
+  const content = h('div', { class: 'stats' });
+  const buttons = STATS_TABS.map((tab) => h('button', { type: 'button', onclick: () => open(tab) }, tab.title));
+
+  function open(tab) {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', STATS_TABS[i] === tab));
+    content.replaceChildren(...tab.render());
   }
+
+  open(STATS_TABS[0]);
+  show(
+    h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), link('В меню', showMenu)),
+    h('div', { class: 'tabs' }, buttons),
+    content,
+  );
 }
 
 // ---------- Запуск ----------

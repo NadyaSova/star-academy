@@ -38,6 +38,22 @@ export async function saveResult(userId, itemId, state, { expected, answer, corr
   if (a.error) throw a.error;
 }
 
+// Все ответы от старых к новым. Supabase отдаёт не больше 1000 строк за запрос, поэтому читаем частями.
+export async function loadAttempts() {
+  const pageSize = 1000;
+  const all = [];
+  while (true) {
+    const { data, error } = await supabase
+      .from('attempts')
+      .select('item_id, correct, created_at')
+      .order('id')
+      .range(all.length, all.length + pageSize - 1);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < pageSize) return all;
+  }
+}
+
 export async function loadRecentMistakes(limit = 30) {
   const { data, error } = await supabase
     .from('attempts')

@@ -6,19 +6,19 @@ export const MAX_BOX = 5;
 // Через сколько дней повторять слово из коробки 1..5.
 export const INTERVALS = [0, 1, 2, 4, 8, 16];
 
-function fmt(d) {
+export function dateKey(d) {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
 export function today() {
-  return fmt(new Date());
+  return dateKey(new Date());
 }
 
 export function addDays(dateStr, n) {
   const [y, m, d] = dateStr.split('-').map(Number);
-  return fmt(new Date(y, m - 1, d + n));
+  return dateKey(new Date(y, m - 1, d + n));
 }
 
 export function nextState(prev, correct, day = today()) {
