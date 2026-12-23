@@ -33,21 +33,14 @@ function nextPraise() {
 const label = (letter) => (letter === NO_LETTER ? 'без буквы' : letter);
 const quoted = (letter) => h('bdi', letter === NO_LETTER ? {} : { class: 'he', lang: 'he' }, `«${label(letter)}»`);
 
-// Приставка перед словом и знак препинания после него стоят на одной строке со словом.
+// Приставка перед словом и знак препинания после него не отрываются от слова при переносе строки.
 function splitSentence(sentence) {
-  const [before, after = ''] = sentence.split('{word}');
-  const prefix = before.match(/\S*$/)[0];
-  const suffix = after.match(/^\S*/)[0];
-  return {
-    before: before.slice(0, before.length - prefix.length).trim(),
-    prefix,
-    suffix,
-    after: after.slice(suffix.length).trim(),
-  };
+  const [, before, prefix, suffix, after] = sentence.trim().match(/^(.*?)(\S*)\{word\}(\S*)(.*)$/s);
+  return { before, prefix, suffix, after };
 }
 
 export function renderHebrewSpelling(root, item, { onAnswer, onDone }) {
-  const { parts, plain } = item.parsed;
+  const { parts } = item.parsed;
   const { before, prefix, suffix, after } = splitSentence(item.sentence);
 
   const blanks = [];
@@ -58,9 +51,7 @@ export function renderHebrewSpelling(root, item, { onAnswer, onDone }) {
     return el;
   });
 
-  // Ширина слова в долях размера шрифта: длинное слово становится мельче и остаётся на одной строке.
-  const width = (prefix + plain + suffix).length * 0.62 + blanks.length * 0.6;
-  const word = h('div', { class: 'word', style: `--word-width: ${width.toFixed(2)}` }, prefix, letters, suffix);
+  const word = h('span', { class: 'word-box' }, prefix, h('b', { class: 'word' }, letters), suffix);
 
   const feedback = h('div', { class: 'feedback', 'aria-live': 'polite' });
   const options = h('div', { class: 'options' });
@@ -69,13 +60,7 @@ export function renderHebrewSpelling(root, item, { onAnswer, onDone }) {
   const actions = h('div', { class: 'bottom' }, question, options);
 
   root.replaceChildren(
-    h(
-      'div',
-      { class: 'sentence', lang: 'he' },
-      before && h('div', {}, before),
-      word,
-      after && h('div', {}, after),
-    ),
+    h('div', { class: 'sentence', lang: 'he' }, before, word, after),
     feedback,
     actions,
   );

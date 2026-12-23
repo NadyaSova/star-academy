@@ -127,20 +127,15 @@ input {
   margin-top: 36px;
   direction: rtl;
   text-align: center;
+  text-wrap: balance;
   font-family: var(--he);
   font-size: 36px;
-  line-height: 50px;
+  line-height: 1.5;
   font-weight: 500;
   color: var(--soft);
 }
-.word {
-  margin: 6px 0;
-  font-size: min(68px, calc(min(100vw - 48px, 392px) / var(--word-width)));
-  line-height: 1.35;
-  font-weight: 600;
-  color: var(--light);
-  white-space: nowrap;
-}
+.word-box { white-space: nowrap; }
+.word { font-weight: 700; color: var(--star); }
 .blank {
   display: inline-flex;
   align-items: center;
@@ -148,14 +143,15 @@ input {
   width: .92em;
   height: 1.1em;
   margin: 0 .06em;
-  vertical-align: middle;
-  border: 3px dashed var(--dot);
+  border: 2px dashed var(--dot);
   border-radius: .46em;
   line-height: 1;
 }
+/* Невидимая буква: по ней и пустая, и заполненная рамка стоит на одной линии с остальными буквами */
+.blank::before { content: "א"; width: 0; visibility: hidden; }
 .blank.active { border-color: var(--star); }
-.blank.ok { border: 3px solid var(--star); color: var(--star); }
-.blank.fixed { border: 3px solid var(--miss); color: var(--miss); }
+.blank.ok { border: 2px solid var(--star); color: var(--star); }
+.blank.fixed { border: 2px solid var(--miss); color: var(--miss); }
 .blank.empty { width: .3em; }
 
 .question { margin-bottom: 22px; text-align: center; font-size: 19px; color: var(--muted); }
