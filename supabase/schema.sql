@@ -1,4 +1,5 @@
--- Схема базы. Уже применена к проекту Supabase (миграции initial_schema, sets_per_user, sets_user_id_not_null).
+-- Схема базы. Уже применена к проекту Supabase (миграции initial_schema, sets_per_user, sets_user_id_not_null,
+-- add_hebrew_words_function).
 -- Файл хранится для истории и на случай, если проект придётся создать заново.
 
 -- Наборы заданий и сами задания. Пользователь видит только свои наборы (sets.user_id),
@@ -71,3 +72,92 @@ revoke all on public.sets, public.items, public.progress, public.attempts from a
 grant select on public.sets, public.items to authenticated;
 grant select, insert, update, delete on public.progress to authenticated;
 grant select, insert on public.attempts to authenticated;
+
+-- ---------- Добавление слов администратором (скилл hebrew-spelling-words) ----------
+-- Миграция add_hebrew_words_function. Таблица и функции недоступны из приложения:
+-- ими пользуется только администратор через Supabase MCP или коннектор.
+
+-- Короткие имена учеников, чтобы не хранить email в скилле. Заполняется вручную.
+create table public.learners (
+  alias        text primary key,
+  user_id      uuid not null unique references auth.users on delete cascade,
+  display_name text not null
+);
+alter table public.learners enable row level security;
+revoke all on public.learners from anon, authenticated;
+
+-- Слово без разметки: "[ת]מי[ד/ת]" -> "תמיד", "ש[ו/]מר" -> "שומר", "[-/ו]" -> "".
+-- Должно совпадать с parseWord() из js/hebrew.js: по нему строится item_id прогресса.
+create function public.hebrew_plain(pattern text) returns text
+language sql immutable set search_path = ''
+as $$ select replace(regexp_replace(pattern, '\[([^]/]*)(/[^]]*)?\]', '\1', 'g'), '-', '') $$;
+
+-- Создаёт набор hebrew-spelling для ученика. Сначала проверяет все слова; при ошибке ничего не пишет.
+-- Если слово ученик уже тренировал, возвращает его в коробку 1 с повторением сегодня.
+create function public.add_hebrew_words(learner text, set_title text, words jsonb)
+returns table (out_word text, out_plain text, out_status text)
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_owner uuid;
+  v_set   bigint;
+  v_w     jsonb;
+  v_pat   text;
+  v_plain text;
+  v_bad   text;
+  v_today date := (now() at time zone 'Asia/Jerusalem')::date;
+begin
+  select l.user_id into v_owner from public.learners l where l.alias = learner;
+  if v_owner is null then
+    raise exception 'Нет ученика «%». Есть: %', learner, (select string_agg(alias, ', ') from public.learners);
+  end if;
+  if jsonb_typeof(words) is distinct from 'array' or jsonb_array_length(words) = 0 then
+    raise exception 'words должен быть непустым JSON-массивом';
+  end if;
+
+  for v_w in select value from jsonb_array_elements(words) loop
+    v_pat := v_w->>'word';
+    if v_pat is null or position('[' in v_pat) = 0 then
+      raise exception 'В слове «%» не отмечено ни одной буквы в [скобках]', v_pat;
+    end if;
+    v_plain := public.hebrew_plain(v_pat);
+    if position('[' in v_plain) > 0 or position(']' in v_plain) > 0 then
+      raise exception 'Неверные скобки в слове «%»', v_pat;
+    end if;
+    select string_agg(x.m[1], ', ') into v_bad
+      from regexp_matches(v_pat, '\[([^]/]*)\]', 'g') as x(m)
+      where char_length(x.m[1]) <> 1 or position(x.m[1] in 'תטכקחאעהסשבוך') = 0;
+    if v_bad is not null then
+      raise exception 'В слове «%» у [%] нет пары для автоматических вариантов: укажите варианты явно, например [ד/ת]', v_pat, v_bad;
+    end if;
+    if v_plain ~ '[כמנפצ]$' then
+      raise exception 'В слове «%» в конце должна стоять конечная форма буквы (ך ם ן ף ץ)', v_pat;
+    end if;
+    if v_plain ~ '[ךםןףץ].' then
+      raise exception 'В слове «%» конечная форма буквы стоит не в конце', v_pat;
+    end if;
+    if position('{word}' in coalesce(v_w->>'sentence', '')) = 0 then
+      raise exception 'В предложении для «%» нет {word}', v_pat;
+    end if;
+  end loop;
+
+  insert into public.sets (user_id, type, title)
+    values (v_owner, 'hebrew-spelling', set_title)
+    returning id into v_set;
+
+  for v_w in select value from jsonb_array_elements(words) loop
+    v_pat := v_w->>'word';
+    v_plain := public.hebrew_plain(v_pat);
+    insert into public.items (set_id, data)
+      values (v_set, jsonb_build_object('word', v_pat, 'sentence', v_w->>'sentence'));
+    update public.progress set box = 1, due_date = v_today
+      where user_id = v_owner and item_id = 'he:' || v_plain;
+    out_word := v_pat;
+    out_plain := v_plain;
+    out_status := case when found then 'уже было — вернулось в повторение' else 'новое' end;
+    return next;
+  end loop;
+end $$;
+
+revoke execute on function public.hebrew_plain(text) from public, anon, authenticated;
+revoke execute on function public.add_hebrew_words(text, text, jsonb) from public, anon, authenticated;
