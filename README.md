@@ -1,4 +1,4 @@
-# Тренировка
+# Star Academy
 
 Статическое приложение (HTML + JS) на GitHub Pages. Задания и прогресс хранятся в Supabase.
 Схема базы — в `supabase/schema.sql`.
