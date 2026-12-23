@@ -1,13 +1,8 @@
-// Загрузка наборов заданий из папки data/.
-// data/index.json — список файлов наборов. Каждый набор: { type, title, items: [...] }.
+// Загрузка наборов заданий из Supabase (таблицы sets и items).
+// Набор: { type, title }. Задание: items.data, для hebrew-spelling это { word, sentence }.
 
+import { supabase } from './db.js';
 import { parseWord } from './hebrew.js';
-
-async function fetchJson(path) {
-  const res = await fetch(path, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`не удалось загрузить (${res.status})`);
-  return res.json();
-}
 
 function prepareItem(set, raw) {
   if (set.type === 'hebrew-spelling') {
@@ -21,27 +16,25 @@ function prepareItem(set, raw) {
 }
 
 export async function loadSets() {
-  const files = await fetchJson('data/index.json');
+  const { data, error } = await supabase
+    .from('sets')
+    .select('id, type, title, items(id, data)')
+    .order('created_at', { ascending: false })
+    .order('id', { referencedTable: 'items' });
+  if (error) throw error;
+
   const sets = [];
   const errors = [];
-
-  for (const file of files) {
-    let set;
-    try {
-      set = await fetchJson(`data/${file}`);
-    } catch (e) {
-      errors.push(`${file}: ${e.message}`);
-      continue;
-    }
+  for (const set of data) {
     const items = [];
-    for (const raw of set.items ?? []) {
+    for (const row of set.items) {
       try {
-        items.push(prepareItem(set, raw));
+        items.push(prepareItem(set, row.data));
       } catch (e) {
-        errors.push(`${file}: ${e.message}`);
+        errors.push(`${set.title}: ${e.message}`);
       }
     }
-    sets.push({ ...set, file, items });
+    sets.push({ ...set, items });
   }
   return { sets, errors };
 }

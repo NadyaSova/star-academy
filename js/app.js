@@ -13,7 +13,7 @@ const app = document.getElementById('app');
 const state = { user: null, sets: [], errors: [], progress: new Map() };
 
 function show(...children) {
-  app.replaceChildren(...children);
+  app.replaceChildren(...children.filter(Boolean));
   window.scrollTo(0, 0);
 }
 

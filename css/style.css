@@ -94,6 +94,7 @@ input {
   text-align: center;
 }
 .blank.active { border-color: var(--accent); background: #eaf0ff; color: var(--accent); }
+.blank.ok, .blank.fixed { min-width: 0; }
 .blank.ok { border-color: var(--ok); color: var(--ok); }
 .blank.fixed { border-color: var(--fixed); color: var(--fixed); }
 
