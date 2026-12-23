@@ -1,8 +1,8 @@
 import { supabase, getUser, signIn, signOut, loadProgress, saveResult, loadAttempts, loadRecentMistakes } from './db.js';
 import { loadSets, allItems } from './data.js';
-import { MAX_BOX, nextState, pickSession, isDue, shuffle } from './srs.js';
+import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
-import { drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
+import { dayFigure, drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { renderCalendar } from './calendar.js';
 import { h } from './dom.js';
 
@@ -12,7 +12,7 @@ const EXERCISES = {
 };
 
 const app = document.getElementById('app');
-const state = { user: null, sets: [], errors: [], progress: new Map(), figure: randomFigure() };
+const state = { user: null, sets: [], errors: [], progress: new Map() };
 
 function show(...children) {
   app.replaceChildren(...children.filter(Boolean));
@@ -59,7 +59,7 @@ function showLogin() {
         }
       },
     },
-    constellation('medium', state.figure, 14, Array(5).fill(true)),
+    constellation('medium', dayFigure(), 14, Array(5).fill(true)),
     h('h1', { class: 'title' }, 'Привет!'),
     h('label', {}, 'Email', email),
     h('label', {}, 'Пароль', password),
@@ -72,21 +72,38 @@ function showLogin() {
 // ---------- Меню ----------
 
 function todayBlock(items) {
-  if (items.length === 0) return [h('p', { class: 'today' }, 'Слов пока нет')];
+// День целиком: сколько слов осталось и как отвечены уже пройденные (true — верно с первого раза).
+function dayProgress(items) {
+  const states = items.map((item) => state.progress.get(item.id));
+  const results = states
+    .filter((p) => isDoneToday(p))
+    .sort((a, b) => new Date(a.last_seen) - new Date(b.last_seen))
+    .map((p) => p.box > 1); // ошибка возвращает слово в первую коробку
+  return { left: states.filter((p) => isDue(p)).length, results };
+}
 
-  const session = pickSession(items, state.progress);
-  if (session.length === 0) {
+  if (items.length === 0) return [h('h1', { class: 'today' }, 'Слов пока нет')];
+
+  const { left, results } = dayProgress(items);
+  if (left === 0) {
+    const stars = results.length ? results : Array(14).fill(true);
     return [
-      constellation('medium', state.figure, 14, Array(14).fill(true)),
-      h('p', { class: 'today done' }, 'На сегодня', h('br'), 'всё повторено'),
+      constellation('day', dayFigure(), stars.length, stars),
+      h('h1', { class: 'today' }, 'На сегодня всё повторено'),
     ];
   }
-  // Всё задание на сегодня: слова, которым подошёл срок, и все новые. Подход — только его часть.
-  const dueCount = items.filter((item) => isDue(state.progress.get(item.id))).length;
+
+  const session = pickSession(items, state.progress);
   return [
-    constellation('medium', state.figure, session.length, []),
-    h('p', { class: 'today' }, `На сегодня ${wordCount(dueCount)}`),
-    h('button', { class: 'big', onclick: () => runSession(session) }, `Начать подход: ${wordCount(session.length)}`),
+    constellation('day', dayFigure(), results.length + left, results, { number: left }),
+    h(
+      'button',
+      { class: 'big', onclick: () => runSession(session, { day: { total: results.length + left, results } }) },
+      'Начать',
+      session.length < left
+        ? h('span', { class: 'big-note' }, `${results.length ? 'следующие' : 'первые'} ${wordCount(session.length)}`)
+        : null,
+    ),
   ];
 }
 
@@ -95,7 +112,7 @@ function showMenu() {
     h(
       'div',
       { class: 'topbar' },
-      h('h1', {}, 'Тренировка'),
+      link('Статистика', showStats),
       link('Выйти', async () => {
         await signOut();
         showLogin();
@@ -119,17 +136,20 @@ function showMenu() {
         h('span', { class: 'set-count' }, wordCount(set.items.length)),
       ),
     ),
-    h('div', { class: 'bottom topbar' }, h('span'), link('Статистика', showStats), h('span')),
   );
 }
 
 // ---------- Занятие ----------
 
-function runSession(items) {
+// day — созвездие дня, которое продолжает подход: { total, results }. Без него у занятия своё созвездие.
+function runSession(items, { day } = {}) {
   if (items.length === 0) return showMenu();
 
   const total = items.length;
-  const figure = state.figure;
+  const figure = day ? dayFigure() : randomFigure();
+  const before = day?.results ?? [];
+  const drawSky = (options) =>
+    drawConstellation(figure, day?.total ?? total, [...before, ...results], options);
   const queue = [...items];
   const retried = new Set(); // слова с ошибкой повторяются ещё раз в конце занятия
   const results = []; // ответы с первого раза, по одному на звезду
@@ -147,14 +167,14 @@ function runSession(items) {
     const item = queue.shift();
     const isRetry = done >= total;
     counter.textContent = isRetry ? `Повтор ${done - total + 1} из ${retried.size}` : `${done + 1} из ${total}`;
-    sky.replaceChildren(drawConstellation(figure, total, results));
+    sky.replaceChildren(drawSky());
     window.scrollTo(0, 0);
 
     EXERCISES[item.type](exercise, item, {
       onAnswer: (correct) => {
         if (isRetry) return null;
         results.push(correct);
-        sky.replaceChildren(drawConstellation(figure, total, results, { sparkle: correct }));
+        sky.replaceChildren(drawSky({ sparkle: correct }));
         return correct ? null : 'Слово ещё раз встретится в конце';
       },
       onDone: ({ correct, answer }) => {
@@ -177,10 +197,11 @@ function runSession(items) {
 
   function finish() {
     const correct = results.filter(Boolean).length;
-    state.figure = randomFigure();
+    const picture = drawSky();
+    picture.classList.add('large');
     show(
       h('h1', { class: 'title' }, correct === total ? 'Отлично!' : 'Готово!'),
-      constellation('large', figure, total, results),
+      picture,
       h('p', { class: 'score' }, `${correct} из ${total}`),
       h('p', { class: 'subtitle' }, 'Правильно с первого раза'),
       warning,

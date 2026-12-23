@@ -3,7 +3,7 @@
 //
 // Новая фигура: outline — вершины контура по порядку (поле 300×252), order — номера вершин
 // от самой важной (они получают звёзды первыми, когда слов мало), details — детали рисунка,
-// которые появляются в собранном созвездии.
+// которые появляются в собранном созвездии, center и size — место и размер числа внутри контура.
 
 const FIGURES = [
   {
@@ -13,28 +13,40 @@ const FIGURES = [
       [226, 200], [184, 226], [150, 232], [116, 226], [74, 200], [42, 150], [48, 96],
     ],
     order: [0, 4, 9, 6, 12, 2, 7, 11, 1, 3, 5, 13, 8, 10],
+    center: [150, 146],
+    size: 96,
     details:
       '<path d="M98 132q12-14 24 0M178 132q12-14 24 0M142 164h16l-8 9zM150 173q-10 16-22 6M150 173q10 16 22 6"/>',
   },
   {
     name: 'рыба',
     outline: [
-      [20, 126], [70, 80], [130, 60], [190, 84], [225, 112], [280, 66],
-      [264, 126], [280, 186], [225, 140], [190, 170], [130, 192], [70, 172],
+      [12, 126], [60, 66], [130, 40], [200, 66], [238, 108], [290, 58],
+      [274, 126], [290, 194], [238, 144], [200, 186], [130, 212], [60, 186],
     ],
     order: [0, 5, 7, 2, 10, 6, 4, 8, 1, 11, 3, 9],
-    details: '<circle cx="76" cy="118" r="4"/><path d="M112 96q22 30 0 60"/>',
+    center: [132, 126],
+    size: 96,
+    details: '<circle cx="66" cy="112" r="4"/><path d="M106 92q24 34 0 68"/>',
   },
   {
     name: 'ракета',
     outline: [
-      [150, 8], [180, 50], [194, 100], [194, 150], [236, 190], [236, 234], [194, 212], [170, 212],
-      [150, 246], [130, 212], [106, 212], [64, 234], [64, 190], [106, 150], [106, 100], [120, 50],
+      [150, 0], [196, 46], [212, 100], [212, 160], [258, 200], [258, 242], [212, 222], [180, 222],
+      [150, 252], [120, 222], [88, 222], [42, 242], [42, 200], [88, 160], [88, 100], [104, 46],
     ],
     order: [0, 5, 11, 8, 3, 13, 4, 12, 1, 15, 6, 10, 2, 14, 7, 9],
+    center: [150, 134],
+    size: 80,
     details: '<circle cx="150" cy="98" r="19"/>',
   },
 ];
+
+// Фигура дня: одна на весь день, назавтра другая.
+export function dayFigure(date = new Date()) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+  return FIGURES[day % FIGURES.length];
+}
 
 export function randomFigure() {
   return FIGURES[Math.floor(Math.random() * FIGURES.length)];
@@ -92,13 +104,14 @@ function burst(x, y) {
 
 // results — ответы по порядку звёзд: true — звезда горит, false — только контур.
 // Пока ответов меньше, чем слов, остальные места показаны точками.
-// sparkle — показать вспышку у последней звезды.
-export function drawConstellation(figure, total, results, { sparkle = false } = {}) {
+// sparkle — показать вспышку у последней звезды, number — число внутри контура.
+export function drawConstellation(figure, total, results, { sparkle = false, number = null } = {}) {
   const { outline } = figure;
   const positions = starPositions(figure, total);
   const points = positions.map((pos) => pointAt(outline, pos));
   const complete = total > 0 && results.length >= total;
-  const radius = total > 28 ? 7 : total > 15 ? 11 : 14;
+  const radius = total > 28 ? Math.max(4, 300 / total) : total > 15 ? 11 : 14;
+  const dot = Math.min(4, radius / 2);
 
   let svg = '';
   if (complete) {
@@ -110,10 +123,16 @@ export function drawConstellation(figure, total, results, { sparkle = false } = 
     svg += line([points[0], ...corners, points[results.length - 1]], false);
   }
   points.forEach(([x, y], i) => {
-    if (i >= results.length) svg += `<circle class="c-dot" cx="${x}" cy="${y}" r="4"/>`;
+    if (i >= results.length) svg += `<circle class="c-dot" cx="${x}" cy="${y}" r="${dot}"/>`;
     else svg += `<polygon class="${results[i] ? 'c-star' : 'c-missed'}" points="${starPoints(x, y, radius)}"/>`;
   });
   if (sparkle && results.length) svg += burst(...points[results.length - 1]);
+
+  if (number !== null) {
+    const [x, y] = figure.center;
+    const size = number > 99 ? figure.size * 0.68 : figure.size;
+    svg += `<text class="c-number" x="${x}" y="${y + size * 0.35}" font-size="${size}">${number}</text>`;
+  }
 
   const lit = results.filter(Boolean).length;
   const el = document.createElement('div');
@@ -121,7 +140,8 @@ export function drawConstellation(figure, total, results, { sparkle = false } = 
   el.innerHTML = `<svg viewBox="0 0 300 252" role="img">${svg}</svg>`;
   el.firstChild.setAttribute(
     'aria-label',
-    complete ? `Созвездие: ${figure.name}. Горит звёзд: ${lit} из ${total}` : `Горит звёзд: ${lit} из ${total}`,
+    (number === null ? '' : `Осталось слов: ${number}. `) +
+      (complete ? `Созвездие: ${figure.name}. Горит звёзд: ${lit} из ${total}` : `Горит звёзд: ${lit} из ${total}`),
   );
   return el;
 }

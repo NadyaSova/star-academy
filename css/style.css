@@ -80,6 +80,8 @@ button:disabled { opacity: .5; cursor: default; }
 /* Созвездие */
 .constellation { width: 200px; margin: 12px auto 0; flex: none; }
 .constellation.medium { width: 230px; margin-top: 20px; }
+.constellation.day { width: min(324px, 100%); margin-top: 14px; }
+.constellation.day + .big { margin-top: 28px; }
 .constellation.large { width: min(330px, 100%); margin-top: 36px; }
 .constellation svg { display: block; width: 100%; overflow: visible; }
 .c-line { fill: none; stroke: var(--stroke); stroke-width: 2.5; stroke-linejoin: round; }
@@ -87,6 +89,7 @@ button:disabled { opacity: .5; cursor: default; }
 .c-star { fill: var(--star); }
 .c-missed { fill: var(--bg); stroke: var(--miss); stroke-width: 2; stroke-linejoin: round; }
 .c-dot { fill: var(--dot); }
+.c-number { fill: var(--star); font-weight: 800; text-anchor: middle; }
 .c-burst { stroke: var(--star); stroke-width: 3.5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: burst .45s ease-out; }
 @keyframes burst { from { transform: scale(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .c-burst { animation: none; } }
@@ -110,8 +113,8 @@ input {
 }
 
 /* Меню */
-.today { margin: 18px 0 16px; text-align: center; font-size: 22px; line-height: 30px; font-weight: 800; }
-.today.done { margin: 32px 0 12px; font-size: 26px; line-height: 34px; color: var(--star); }
+.today { margin: 14px 0 20px; text-align: center; font-size: 24px; line-height: 32px; text-wrap: balance; }
+.big-note { display: block; font-size: 17px; line-height: 22px; font-weight: 600; }
 .set-button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 72px; text-align: start; }
 .set-title { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
 .set-count { font-size: 17px; color: var(--muted); white-space: nowrap; }
@@ -232,6 +235,7 @@ td .new { color: var(--muted); }
   .constellation.medium { width: 170px; margin-top: 8px; }
   .constellation.large { width: 250px; margin-top: 12px; }
   .sentence { margin-top: 18px; }
+  .constellation.day { width: 230px; margin-top: 4px; }
   .feedback { margin-top: 14px; }
   .options button { width: min(124px, calc(50% - 12px)); font-size: 70px; }
   .question { margin-bottom: 14px; }

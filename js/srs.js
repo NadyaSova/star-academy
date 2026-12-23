@@ -36,6 +36,11 @@ export function isDue(prev, day = today()) {
   return !prev || prev.due_date <= day;
 }
 
+// Ответ на слово сегодня уже есть, и до завтра оно не понадобится.
+export function isDoneToday(state, day = today()) {
+  return Boolean(state?.last_seen) && dateKey(new Date(state.last_seen)) === day && !isDue(state, day);
+}
+
 export function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
