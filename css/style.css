@@ -1,0 +1,130 @@
+:root {
+  --bg: #fdf6ec;
+  --card: #fff;
+  --accent: #5b8def;
+  --ok: #2e9e5b;
+  --fixed: #e8892c;
+  --bad: #d9443a;
+  --text: #2b2b2b;
+  --muted: #777;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#app { max-width: 720px; margin: 0 auto; padding: 16px; }
+
+h1 { margin: 0 0 12px; font-size: 1.6rem; }
+h2 { margin: 8px 0 12px; font-size: 1.2rem; }
+
+.card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  margin-bottom: 16px;
+}
+.center { text-align: center; }
+.hidden { display: none; }
+.muted { color: var(--muted); }
+.error { color: var(--bad); }
+
+button {
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  background: var(--accent);
+  color: #fff;
+}
+button.secondary { background: #e6e9f0; color: var(--text); }
+button:disabled { opacity: .5; cursor: default; }
+.big { width: 100%; font-size: 1.4rem; padding: 18px; }
+.set-button { display: block; width: 100%; margin-bottom: 8px; text-align: start; }
+
+input {
+  font: inherit;
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.topbar h1 { margin: 0; }
+
+.progress {
+  height: 10px;
+  background: #e6e9f0;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+/* Упражнение на иврите */
+.sentence {
+  direction: rtl;
+  text-align: center;
+  font-size: 2rem;
+  line-height: 2;
+  font-family: Arial, "Noto Sans Hebrew", sans-serif;
+}
+.word { white-space: nowrap; }
+.blank {
+  display: inline-block;
+  min-width: 1.1em;
+  border-bottom: 3px solid #aaa;
+  color: #aaa;
+  text-align: center;
+}
+.blank.active { border-color: var(--accent); background: #eaf0ff; color: var(--accent); }
+.blank.ok { border-color: var(--ok); color: var(--ok); }
+.blank.fixed { border-color: var(--fixed); color: var(--fixed); }
+
+.options {
+  direction: rtl;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0;
+}
+.options button {
+  min-width: 80px;
+  padding: 8px 18px;
+  font-size: 2.5rem;
+  font-family: Arial, "Noto Sans Hebrew", sans-serif;
+  background: #fff;
+  color: var(--text);
+  border: 3px solid #d0d6e2;
+}
+.options button:hover { border-color: var(--accent); }
+.options button.no-letter { font-size: 1.2rem; }
+
+.feedback { text-align: center; font-size: 1.3rem; margin-bottom: 16px; }
+.feedback .hint { color: var(--fixed); }
+.feedback .praise { color: var(--ok); font-size: 1.6rem; }
+.correct-word { direction: rtl; font-size: 2rem; color: var(--ok); }
+.score { font-size: 1.3rem; }
+
+/* Статистика */
+table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: start; }
+td.he { direction: rtl; font-size: 1.3rem; }
+td.wrong { color: var(--bad); }
