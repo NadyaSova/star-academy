@@ -3,7 +3,7 @@
 import { dateKey, today } from './srs.js';
 import { h } from './dom.js';
 
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 // Ответы (от старых к новым) -> Map: 'ГГГГ-ММ-ДД' -> { words, fresh, wrong }.
 // Слово считается за день один раз; новое — если это был самый первый ответ на него.
@@ -68,7 +68,7 @@ export function renderCalendar(attempts) {
     prev.disabled = month <= firstMonth;
     next.disabled = month >= lastMonth;
 
-    const emptyCells = (month.getDay() + 6) % 7; // неделя начинается с понедельника
+    const emptyCells = month.getDay(); // неделя начинается с воскресенья
     const length = new Date(year, index + 1, 0).getDate();
     grid.replaceChildren(
       ...WEEKDAYS.map((day) => h('div', { class: 'weekday', 'aria-hidden': 'true' }, day)),
