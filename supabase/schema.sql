@@ -1,7 +1,25 @@
--- Выполнить один раз: Supabase → SQL Editor → New query → вставить весь файл → Run.
+-- Схема базы. Уже применена к проекту maya-learning (миграция initial_schema).
+-- Файл хранится для истории и на случай, если проект придётся создать заново.
+
+-- Наборы заданий и сами задания. Читать может любой вошедший пользователь,
+-- менять — только администратор (через панель Supabase или MCP).
+create table public.sets (
+  id         bigint generated always as identity primary key,
+  type       text not null,              -- 'hebrew-spelling'
+  title      text not null,
+  created_at timestamptz not null default now()
+);
+
+create table public.items (
+  id         bigint generated always as identity primary key,
+  set_id     bigint not null references public.sets on delete cascade,
+  data       jsonb not null,             -- для hebrew-spelling: { "word": "[ת]מיד", "sentence": "אני {word} ..." }
+  created_at timestamptz not null default now()
+);
+create index items_set_id on public.items (set_id);
 
 -- Состояние каждого слова: в какой «коробке» Лейтнера оно лежит и когда его повторять.
-create table if not exists public.progress (
+create table public.progress (
   user_id       uuid not null default auth.uid() references auth.users on delete cascade,
   item_id       text not null,
   box           int  not null default 1 check (box between 1 and 5),
@@ -12,8 +30,8 @@ create table if not exists public.progress (
   primary key (user_id, item_id)
 );
 
--- Журнал всех ответов: что Майя написала и как было правильно.
-create table if not exists public.attempts (
+-- Журнал всех ответов: что написано и как было правильно.
+create table public.attempts (
   id         bigint generated always as identity primary key,
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
   item_id    text not null,
@@ -22,20 +40,27 @@ create table if not exists public.attempts (
   correct    boolean not null,
   created_at timestamptz not null default now()
 );
+create index attempts_user_created on public.attempts (user_id, created_at desc);
 
-create index if not exists attempts_user_created on public.attempts (user_id, created_at desc);
-
--- Каждый вошедший пользователь видит и меняет только свои строки.
+alter table public.sets     enable row level security;
+alter table public.items    enable row level security;
 alter table public.progress enable row level security;
 alter table public.attempts enable row level security;
 
+create policy "sets: read when signed in" on public.sets
+  for select to authenticated using (true);
+create policy "items: read when signed in" on public.items
+  for select to authenticated using (true);
+
+-- Каждый пользователь видит и меняет только свой прогресс.
 create policy "progress: own rows" on public.progress
   for all to authenticated
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "attempts: own rows" on public.attempts
   for all to authenticated
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+revoke all on public.sets, public.items, public.progress, public.attempts from anon;
+grant select on public.sets, public.items to authenticated;
 grant select, insert, update, delete on public.progress to authenticated;
 grant select, insert on public.attempts to authenticated;
