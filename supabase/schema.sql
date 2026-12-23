@@ -1,11 +1,11 @@
--- Схема базы. Уже применена к проекту Supabase (миграции initial_schema и sets_per_user).
+-- Схема базы. Уже применена к проекту Supabase (миграции initial_schema, sets_per_user, sets_user_id_not_null).
 -- Файл хранится для истории и на случай, если проект придётся создать заново.
 
 -- Наборы заданий и сами задания. Пользователь видит только свои наборы (sets.user_id),
 -- менять их может только администратор (через панель Supabase или MCP).
 create table public.sets (
   id         bigint generated always as identity primary key,
-  user_id    uuid references auth.users on delete cascade,
+  user_id    uuid not null references auth.users on delete cascade,
   type       text not null,              -- 'hebrew-spelling'
   title      text not null,
   created_at timestamptz not null default now()
