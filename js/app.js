@@ -1,13 +1,13 @@
 import {
   supabase, getUser, signIn, signOut, loadProgress, saveResult, loadAttempts, loadRecentMistakes,
-  loadLessons, loadLessonHtml, loadRuns, saveRun,
+  loadLessons, loadLessonHtml, loadLessonPages, loadRuns, saveRun,
 } from './db.js';
 import { loadSets, allItems } from './data.js';
 import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
 import { dayFigure, drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { renderCalendar } from './calendar.js';
-import { buildPage, lessonCount, lessonList, lessonScreen, runHistory } from './lessons.js';
+import { buildPage, lessonCount, lessonList, lessonScreen, lessonText, runHistory, textKey } from './lessons.js';
 import { searchKey } from './hebrew.js';
 import { h } from './dom.js';
 
@@ -343,17 +343,20 @@ function calendarTab() {
   return [loadInto(h('div'), loadAttempts, (attempts) => renderCalendar(attempts, state.runs, state.lessons))];
 }
 
-const WORDS_PER_PAGE = 20;
+const ROWS_PER_PAGE = 20;
 
-// Таблица слов с поиском: сначала первые 20, по кнопке — ещё по 20.
-function wordList(rows) {
-  let limit = WORDS_PER_PAGE;
+// Список с поиском: сначала первые 20 строк, по кнопке — ещё по 20.
+// rowText(row) — текст, по которому ищем; toKey — приводит текст и запрос к одному виду;
+// render(rows) — элементы для найденных строк.
+function searchList({ label, rows, toKey, rowText, render }) {
+  const keys = new Map(rows.map((row) => [row, toKey(rowText(row))]));
+  let limit = ROWS_PER_PAGE;
   const list = h('div');
   const more = h('button', {
     class: 'link',
     type: 'button',
     onclick: () => {
-      limit += WORDS_PER_PAGE;
+      limit += ROWS_PER_PAGE;
       update();
     },
   });
@@ -361,26 +364,26 @@ function wordList(rows) {
     type: 'search',
     class: 'search',
     dir: 'auto',
-    placeholder: 'Найти слово',
-    'aria-label': 'Найти слово',
+    placeholder: label,
+    'aria-label': label,
     autocomplete: 'off',
     oninput: () => {
-      limit = WORDS_PER_PAGE;
+      limit = ROWS_PER_PAGE;
       update();
     },
   });
 
   function update() {
-    const query = searchKey(search.value);
-    const found = rows.filter(({ item }) => searchKey(item.parsed.plain).includes(query));
+    const query = toKey(search.value);
+    const found = rows.filter((row) => keys.get(row).includes(query));
     const left = found.length - limit;
     list.replaceChildren(
-      query && found.length === 0
-        ? h('p', { class: 'muted' }, 'Ничего не нашлось.')
-        : table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], found.slice(0, limit).map(wordRow)),
+      ...(query && found.length === 0
+        ? [h('p', { class: 'muted' }, 'Ничего не нашлось.')]
+        : render(found.slice(0, limit))),
     );
     more.hidden = left <= 0;
-    more.textContent = `Показать ещё ${Math.min(left, WORDS_PER_PAGE)} из ${left}`;
+    more.textContent = `Показать ещё ${Math.min(left, ROWS_PER_PAGE)} из ${left}`;
   }
 
   update();
@@ -395,7 +398,13 @@ function wordsTab() {
         (b.p?.wrong_count ?? -1) - (a.p?.wrong_count ?? -1) || (a.p?.box ?? 0) - (b.p?.box ?? 0),
     );
   return [
-    ...wordList(rows),
+    ...searchList({
+      label: 'Найти слово',
+      rows,
+      toKey: searchKey,
+      rowText: ({ item }) => item.parsed.plain,
+      render: (found) => [table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], found.map(wordRow))],
+    }),
     h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
     h('h2', {}, 'Последние ошибки'),
     loadInto(h('div'), loadRecentMistakes, (list) =>
@@ -409,10 +418,33 @@ function wordsTab() {
   ];
 }
 
+// Каждое прохождение — отдельная строка. Поиск идёт по названию, теме, тексту занятия и ошибкам.
+function englishTab() {
+  if (state.runs.length === 0) return [h('p', { class: 'muted' }, 'Занятий ещё не было.')];
+  return [
+    loadInto(h('div'), loadLessonPages, (pages) => {
+      const texts = new Map(pages.map(({ id, html }) => [id, lessonText(html)]));
+      const lessons = new Map(state.lessons.map((lesson) => [lesson.id, lesson]));
+      const list = searchList({
+        label: 'Найти занятие',
+        rows: state.runs,
+        toKey: textKey,
+        rowText: (run) => {
+          const lesson = lessons.get(run.lesson_id);
+          const mistakes = run.details.flatMap((m) => [m.wrote, m.right]);
+          return [lesson?.title, lesson?.topic, texts.get(run.lesson_id), ...mistakes].filter(Boolean).join('\n');
+        },
+        render: (found) => runHistory(state.lessons, found),
+      });
+      return h('div', {}, list);
+    }),
+  ];
+}
+
 const STATS_TABS = [
   { title: 'Календарь', render: calendarTab },
   { title: 'Иврит', render: wordsTab },
-  { title: 'Английский', render: () => runHistory(state.lessons, state.runs) },
+  { title: 'Английский', render: englishTab },
 ];
 
 // back — экран, с которого открыли статистику.

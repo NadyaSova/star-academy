@@ -71,6 +71,13 @@ export async function loadLessonHtml(id) {
   return data.html;
 }
 
+// Страницы всех занятий: нужны для поиска по тексту в статистике.
+export async function loadLessonPages() {
+  const { data, error } = await supabase.from('lessons').select('id, html');
+  if (error) throw error;
+  return data;
+}
+
 // Прохождения занятий от новых к старым.
 export async function loadRuns() {
   const { data, error } = await supabase

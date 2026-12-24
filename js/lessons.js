@@ -124,9 +124,21 @@ function runDetails(run) {
   );
 }
 
+// Текст занятия для поиска: строки из заданий без кода и названий типов, на месте пропуска — правильный ответ.
+export function lessonText(html) {
+  const tasks = html
+    .slice(html.indexOf('Lesson.start'))
+    .replace(/type:\s*(['"]).*?\1/g, '')
+    .replace(/___(?=.*?answer:\s*(['"])(.*?)\1)/g, '$2');
+  const strings = tasks.match(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g) ?? [];
+  return strings.map((text) => text.slice(1, -1).replace(/\\(.)/g, '$1')).join('\n');
+}
+
+// Для поиска: без учёта регистра, ё как е, любой апостроф как прямой.
+export const textKey = (text) => text.trim().toLowerCase().replaceAll('ё', 'е').replace(/[’‘]/g, "'");
+
 // История для мамы: каждое прохождение, по нажатию — сами ошибки.
 export function runHistory(lessons, runs) {
-  if (runs.length === 0) return [h('p', { class: 'muted' }, 'Занятий ещё не было.')];
   const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
   return runs.map((run) => {
     const date = new Date(run.created_at);
