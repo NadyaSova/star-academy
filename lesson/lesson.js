@@ -309,6 +309,14 @@ function assemble(task, { root, say, foot, done }) {
   draw();
 }
 
+// Правильный ответ в списке ошибок: предложение целиком, нужное слово выделено.
+function rightAnswer({ task, right }) {
+  const { text, answer } = TASKS[task - 1];
+  if (!text?.includes('___') || !answer) return h('p', {}, right);
+  const [before, after] = text.split('___');
+  return h('p', {}, before, h('b', {}, answer), after);
+}
+
 function finish() {
   final = true;
   const right = errors.filter((n) => n === 0).length;
@@ -320,7 +328,7 @@ function finish() {
     h('h1', {}, right === N ? 'Отлично!' : 'Готово!'),
     h('p', { class: 'score' }, `${right} из ${N} с первого раза`),
     mistakes.length ? h('h2', {}, 'Стоит повторить') : null,
-    mistakes.length ? h('ul', { lang: 'en' }, mistakes.map((m) => h('li', {}, h('s', {}, m.wrote), ' ', m.right))) : null,
+    mistakes.length ? h('ul', { lang: 'en' }, mistakes.map((m) => h('li', {}, h('s', {}, m.wrote), rightAnswer(m)))) : null,
     h('div', { class: 'foot' }, h('button', { class: 'big', type: 'button', onclick: restart }, 'Пройти ещё раз'),
       window.parent !== window ? h('button', { class: 'big second', type: 'button', onclick: () => send('exit') }, 'К занятиям') : null),
   ].filter(Boolean));

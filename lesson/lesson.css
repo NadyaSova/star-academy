@@ -54,12 +54,15 @@ button:disabled { cursor: default; }
 .final { text-align: center; }
 .final h1 { font-size: 36px; line-height: 44px; }
 .score { margin-top: 6px; font-size: 21px; line-height: 30px; }
-.final h2 { margin: 24px 0 6px; font-size: 18px; line-height: 26px; }
-.final li { list-style: none; padding: 5px 0; font-family: var(--en); font-size: 20px; line-height: 28px; }
+.final h2 { margin: 24px 0 14px; font-size: 18px; line-height: 26px; }
+.final li { list-style: none; padding: 0 0 28px; font-family: var(--en); font-size: 20px; line-height: 28px; }
 .final s { display: block; color: var(--miss); text-decoration-thickness: 2px; }
+.final li b { color: var(--good); font-weight: inherit; }
 
 /* Ввод слова с клавиатуры. Кнопка стоит сразу под предложением, чтобы её не закрыла клавиатура */
 .type-in { width: 4.2em; height: 1.4em; padding: 0 .1em; border: 0; border-bottom: 3px dashed var(--gap); border-radius: 8px 8px 0 0; background: var(--tile); color: var(--text); font: inherit; line-height: 1.2; text-align: center; }
+/* Поле растёт вместе с длинным ответом */
+@supports (field-sizing: content) { .type-in { field-sizing: content; width: auto; min-width: 4.2em; max-width: 100%; } }
 .type-in:focus { outline: none; border-bottom: 3px solid var(--main); }
 .type-in.bad { border-bottom: 3px solid var(--miss); color: var(--miss); }
 .type-in.ok { border-bottom: 3px solid var(--good); background: none; color: var(--good); opacity: 1; -webkit-text-fill-color: var(--good); }
