@@ -49,13 +49,19 @@ Lesson.start({ tasks: [
   { type: 'choose', text: 'We ___ to the park.', ru: 'Мы ходили в парк.', answer: 'went', options: ['go', 'went', 'goed'], why: 'go в прошедшем времени — went.' },
   { type: 'spell', text: 'Mum ___ some milk.', ru: 'Мама купила молока.', ask: 'Собери прошедшее время', hint: 'buy', answer: 'bought', extra: 'ae', why: '…' },
   { type: 'build', ru: 'Мы взяли её домой.', answer: 'We took her home', end: '.', extra: ['take', 'to'], why: '…' },
+  { type: 'input', text: 'That is ___ juice. (I)', ru: 'Это мой сок.', ruAfter: true, answer: 'my', why: '…' },
 ] });
 </script>
 </body>
 </html>
 ```
 
-- `choose` — выбрать слово вместо `___`; `spell` — собрать слово из букв; `build` — собрать предложение из слов.
+- `choose` — выбрать слово вместо `___`; `spell` — собрать слово из букв; `build` — собрать предложение из слов;
+  `input` — напечатать слово в пропуске (регистр не важен).
+- `ruAfter: true` — показать перевод только после ответа, если он подсказывает ответ. Без него перевод виден сразу.
+- Справка: `Lesson.start({ rule: { title: 'Местоимения', html: '<table>…</table>' }, tasks: […] })`. В заданиях
+  появится лампочка, по ней откроется справка. У задания может быть своя `rule`, а `rule: false` убирает лампочку.
+  Просмотр справки не считается ошибкой.
 - `extra` — лишние буквы или слова, `why` — объяснение после ошибки, `also` — другие верные ответы.
 - Своё задание: вместо `type` — функция `render(task, { root, say, foot, done })`. Она рисует задание в `root`,
   кладёт туда же `say` и `foot` и в конце вызывает `done({ count, wrote, right, fixed })`, где `count` —

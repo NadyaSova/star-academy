@@ -5,6 +5,7 @@ const Lesson = (() => {
 const PRAISES = ['Правильно!', 'Молодец!', 'Отлично!', 'Здорово!', 'Точно!', 'Супер!'];
 
 let TASKS = [];
+let lessonRule = null; // справка для всего занятия: { title, html }
 let N = 0;
 let index, mistakes, final, startedAt;
 let errors = []; // сколько ошибок сделано в каждом пройденном задании
@@ -94,7 +95,8 @@ function drawScene(fresh = false) {
 }
 
 // ---------- Ход занятия ----------
-function start({ tasks }) {
+function start({ tasks, rule = null }) {
+  lessonRule = rule;
   TASKS = tasks;
   N = tasks.length;
   document.body.replaceChildren(h('main', { id: 'lesson' }, h('div', { class: 'scene', 'aria-hidden': 'true' }), h('section', { class: 'task' })));
@@ -110,6 +112,46 @@ function restart() {
   drawScene();
   showTask();
 }
+
+// ---------- Справка по лампочке ----------
+const BULB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500a6.500 6.500 0 0 0-3.800 11.800c.6.500.8 1 .8 1.700h6c0-.7.200-1.200.8-1.700A6.500 6.500 0 0 0 12 2.500Z" fill="#ffc93c" stroke="#5b4300" stroke-width="1.600" stroke-linejoin="round"/><path d="M9.500 18.500h5M10.500 21h3" stroke="#5b4300" stroke-width="1.800" stroke-linecap="round"/></svg>';
+
+// Курсор сразу в пропуске, чтобы печатать без лишнего нажатия.
+const focusInput = () => $('.type-in:enabled')?.focus({ preventScroll: true });
+// Внутри приложения браузер разрешает поставить курсор, только когда само приложение передало фокус занятию.
+addEventListener('focus', () => { if (document.activeElement === document.body) focusInput(); });
+
+function openRule({ title, html }) {
+  const body = h('div', { lang: 'en' });
+  body.innerHTML = html;
+  const dialog = h('dialog', { class: 'rule', 'aria-label': title }, h('h2', {}, title), body,
+    h('button', { class: 'big', type: 'button', onclick: close }, 'Понятно'));
+  // Курсор возвращаем прямо в обработчике нажатия: иначе на телефоне не откроется клавиатура.
+  function close() {
+    dialog.close();
+    focusInput();
+  }
+  dialog.addEventListener('close', () => { dialog.remove(); focusInput(); });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// Справка задания: своя, общая для занятия или никакой (rule: false).
+const ruleOf = (task) => task.rule ?? lessonRule;
+
+// Строка «что сделать»; если есть справка, справа от неё лампочка.
+function askRow(task, ...text) {
+  const ask = h('p', { class: 'ask' }, ...text);
+  const rule = ruleOf(task);
+  if (!rule) return ask;
+  const button = h('button', { class: 'rule-button', type: 'button', 'aria-label': 'Подсказка', title: 'Подсказка', onclick: () => openRule(rule) });
+  button.innerHTML = BULB;
+  return h('div', { class: 'ask-row' }, ask, button);
+}
+
+// Перевод. С ruAfter: true он появляется только после ответа.
+const translation = (task) => h('p', { class: 'translation', hidden: task.ruAfter }, task.ru ?? '');
 
 function sentence(text, gap) {
   const [before, after] = text.split('___');
@@ -130,6 +172,8 @@ function showTask() {
     if (count) mistakes.push({ task: index + 1, count, wrote, right });
     say.className = 'say ' + (count ? 'bad' : 'good');
     say.replaceChildren(h('b', {}, count ? (fixed ? 'Теперь верно!' : 'Запомни') : PRAISES[index % PRAISES.length]), ...(count && task.why ? [task.why] : []));
+    const hidden = root.querySelector('.translation[hidden]');
+    if (hidden) hidden.hidden = false;
     const next = h('button', { class: 'big', type: 'button', onclick: () => { index++; index < N ? showTask() : finish(); } }, 'Дальше');
     foot.replaceChildren(next);
     drawScene(true);
@@ -137,9 +181,10 @@ function showTask() {
   }
 
   root.className = 'task';
-  const render = task.render ?? (task.type === 'choose' ? choose : assemble);
+  const render = task.render ?? { choose, input: typeWord }[task.type] ?? assemble;
   render(task, { root, say, foot, done });
   window.scrollTo(0, 0);
+  focusInput();
 }
 
 function choose(task, { root, say, foot, done }) {
@@ -151,7 +196,55 @@ function choose(task, { root, say, foot, done }) {
     done(ok ? {} : { count: 1, wrote: option, right: task.answer });
   };
   foot.append(h('div', { class: 'choices' }, shuffle(task.options).map((o) => h('button', { class: 'tile', type: 'button', lang: 'en', onclick: () => pick(o) }, o))));
-  root.replaceChildren(h('p', { class: 'ask' }, task.ask ?? 'Выбери слово'), sentence(task.text, gap), h('p', { class: 'translation' }, task.ru ?? ''), say, foot);
+  root.replaceChildren(askRow(task, task.ask ?? 'Выбери слово'), sentence(task.text, gap), translation(task), say, foot);
+}
+
+// Для сравнения: без учёта регистра и лишних пробелов, любой апостроф как прямой.
+const clean = (text) => text.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+
+// Слово печатается прямо в пропуске. Первая неудача — можно исправить, вторая — правильный ответ.
+function typeWord(task, { root, say, foot, done }) {
+  let firstTry = null;
+  const input = h('input', {
+    class: 'type-in', type: 'text', lang: 'en', 'aria-label': 'Пропущенное слово', enterkeyhint: 'done',
+    autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', // клавиатура не должна подсказывать ответ
+  });
+  const check = h('button', { class: 'big', type: 'button', disabled: true, onclick: verify }, 'Проверить');
+  input.addEventListener('input', () => {
+    check.disabled = !input.value.trim();
+    input.classList.remove('bad');
+    say.className = 'say';
+    say.replaceChildren();
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !input.value.trim()) return;
+    e.preventDefault();
+    verify();
+  });
+
+  function verify() {
+    const match = [task.answer, ...(task.also ?? [])].find((answer) => clean(answer) === clean(input.value));
+    const ok = match !== undefined;
+    if (!ok && firstTry === null) {
+      firstTry = input.value.trim();
+      input.classList.add('bad');
+      say.className = 'say bad';
+      say.replaceChildren(ruleOf(task) ? 'Пока неверно. Исправь слово или нажми на лампочку.' : 'Пока неверно. Исправь слово.');
+      input.focus();
+      return;
+    }
+    input.value = match ?? task.answer; // заодно ставит заглавную букву, если она нужна
+    input.disabled = true;
+    input.classList.remove('bad');
+    input.classList.add(ok ? 'ok' : 'bad');
+    const count = (firstTry === null ? 0 : 1) + (ok ? 0 : 1);
+    // В списке ошибок одно слово непонятно, поэтому правильный ответ — целым предложением.
+    done(count ? { count, wrote: firstTry, right: task.text.replace('___', () => task.answer), fixed: ok } : {});
+  }
+
+  foot.append(check);
+  root.classList.add('typing');
+  root.replaceChildren(askRow(task, task.ask ?? 'Впиши слово'), sentence(task.text, input), translation(task), say, foot);
 }
 
 // Слово из букв или предложение из слов. Первая неудача — подсказка, вторая — правильный ответ.
@@ -211,8 +304,8 @@ function assemble(task, { root, say, foot, done }) {
 
   foot.append(tray, check);
   root.replaceChildren(...(spell
-    ? [h('p', { class: 'ask' }, task.ask ?? 'Собери слово', task.hint ? ': ' : null, task.hint ? h('b', { lang: 'en' }, task.hint) : null), task.text ? sentence(task.text, gap) : null, h('p', { class: 'translation' }, task.ru ?? '')].filter(Boolean)
-    : [h('p', { class: 'ask' }, task.ask ?? 'Собери предложение'), h('p', { class: 'sentence' }, task.ru)]), line, say, foot);
+    ? [askRow(task, task.ask ?? 'Собери слово', task.hint ? ': ' : null, task.hint ? h('b', { lang: 'en' }, task.hint) : null), task.text ? sentence(task.text, gap) : null, translation(task)].filter(Boolean)
+    : [askRow(task, task.ask ?? 'Собери предложение'), h('p', { class: 'sentence' }, task.ru)]), line, say, foot);
   draw();
 }
 

@@ -81,6 +81,7 @@ export function lessonScreen(lesson, html, { save, onExit }) {
   const warning = h('div', { class: 'lesson-warning', role: 'alert', hidden: true });
   // Без allow-same-origin страница не видит ни сессию, ни базу.
   const frame = h('iframe', { class: 'lesson-frame', title: lesson.title, sandbox: 'allow-scripts', srcdoc: html });
+  frame.addEventListener('load', () => frame.focus()); // чтобы в занятии сразу можно было печатать
 
   function trySave(run) {
     warning.hidden = true;
@@ -131,7 +132,7 @@ export function lessonText(html) {
     .replace(/type:\s*(['"]).*?\1/g, '')
     .replace(/___(?=.*?answer:\s*(['"])(.*?)\1)/g, '$2');
   const strings = tasks.match(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g) ?? [];
-  return strings.map((text) => text.slice(1, -1).replace(/\\(.)/g, '$1')).join('\n');
+  return strings.map((text) => text.slice(1, -1).replace(/\\(.)/g, '$1')).join('\n').replace(/<[^>]*>/g, ' ');
 }
 
 // Для поиска: без учёта регистра, ё как е, любой апостроф как прямой.

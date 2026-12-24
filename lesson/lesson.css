@@ -58,6 +58,29 @@ button:disabled { cursor: default; }
 .final li { list-style: none; padding: 5px 0; font-family: var(--en); font-size: 20px; line-height: 28px; }
 .final s { display: block; color: var(--miss); text-decoration-thickness: 2px; }
 
+/* Ввод слова с клавиатуры. Кнопка стоит сразу под предложением, чтобы её не закрыла клавиатура */
+.type-in { width: 4.2em; height: 1.4em; padding: 0 .1em; border: 0; border-bottom: 3px dashed var(--gap); border-radius: 8px 8px 0 0; background: var(--tile); color: var(--text); font: inherit; line-height: 1.2; text-align: center; }
+.type-in:focus { outline: none; border-bottom: 3px solid var(--main); }
+.type-in.bad { border-bottom: 3px solid var(--miss); color: var(--miss); }
+.type-in.ok { border-bottom: 3px solid var(--good); background: none; color: var(--good); opacity: 1; -webkit-text-fill-color: var(--good); }
+.type-in.bad:disabled { background: none; opacity: 1; -webkit-text-fill-color: var(--miss); }
+.typing .foot { margin-top: 0; }
+
+/* Лампочка и справка */
+.ask-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.rule-button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -6px; border-radius: 50%; }
+.rule-button svg { width: 34px; height: 34px; }
+.rule { width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px 16px 16px; border: 0; border-radius: 26px; background: #fff; color: var(--text); }
+.rule::backdrop { background: #1f3b3a99; }
+.rule h2 { font-size: 22px; line-height: 30px; }
+.rule table { width: 100%; margin: 12px 0 16px; border-collapse: collapse; text-align: center; }
+.rule th { padding: 0 2px 8px; font-size: 14px; line-height: 18px; font-weight: 800; vertical-align: bottom; color: var(--muted); }
+.rule td { padding: 5px 2px; font-family: var(--en); font-size: 19px; line-height: 26px; font-weight: 500; }
+.rule tbody tr:nth-child(odd) { background: var(--tile); }
+.rule tbody td:first-child { border-radius: 10px 0 0 10px; } .rule tbody td:last-child { border-radius: 0 10px 10px 0; }
+.rule tfoot td { padding-top: 10px; font-size: 15px; line-height: 20px; color: var(--good); }
+.rule .big { min-height: 52px; }
+
 /* Кошка */
 .world { transition: transform .9s ease-in-out; }
 .walker { transition: transform .9s ease-in-out; }
@@ -75,4 +98,5 @@ button:disabled { cursor: default; }
   .line { margin-top: 12px; }
   .say { margin-top: 10px; }
 }
+@media (max-height: 520px) { .scene.playing svg { max-height: 84px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
