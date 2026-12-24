@@ -54,6 +54,43 @@ export async function loadAttempts() {
   }
 }
 
+// Занятия-страницы без самого HTML: он загружается, когда занятие открывают.
+export async function loadLessons() {
+  const { data, error } = await supabase
+    .from('lessons')
+    .select('id, subject, title, topic, created_at')
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function loadLessonHtml(id) {
+  const { data, error } = await supabase.from('lessons').select('html').eq('id', id).single();
+  if (error) throw error;
+  return data.html;
+}
+
+// Прохождения занятий от новых к старым.
+export async function loadRuns() {
+  const { data, error } = await supabase
+    .from('lesson_runs')
+    .select('id, lesson_id, total, correct, mistakes, details, created_at')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function saveRun(run) {
+  const { data, error } = await supabase
+    .from('lesson_runs')
+    .insert(run)
+    .select('id, lesson_id, total, correct, mistakes, details, created_at')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 export async function loadRecentMistakes(limit = 30) {
   const { data, error } = await supabase
     .from('attempts')

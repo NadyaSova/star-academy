@@ -17,7 +17,57 @@ python -m http.server 8000
 
 Открыть http://localhost:8000.
 
-## Как устроены задания
+## Уроки
+
+После входа нужно выбрать урок:
+
+- **Иврит** — слова и созвездия, данные в таблицах `sets`, `items`, `progress`, `attempts`.
+- **Английский** — список занятий. Каждое занятие — отдельная HTML-страница в таблице `lessons`,
+  каждое прохождение до конца — строка в `lesson_runs`.
+
+## Как устроены занятия по английскому
+
+Общие стиль, механика и кошка лежат в папке `lesson/`. Если поменять их там, изменятся и старые занятия.
+Приложение вставляет эти файлы в страницу и открывает её в изолированной рамке: доступа к базе
+и к сессии у страницы нет, результат она сообщает приложению.
+
+Страница занятия:
+
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Название</title>
+<link rel="stylesheet" href="lesson/lesson.css">
+</head>
+<body>
+<script src="lesson/lesson.js"></script>
+<script>
+Lesson.start({ tasks: [
+  { type: 'choose', text: 'We ___ to the park.', ru: 'Мы ходили в парк.', answer: 'went', options: ['go', 'went', 'goed'], why: 'go в прошедшем времени — went.' },
+  { type: 'spell', text: 'Mum ___ some milk.', ru: 'Мама купила молока.', ask: 'Собери прошедшее время', hint: 'buy', answer: 'bought', extra: 'ae', why: '…' },
+  { type: 'build', ru: 'Мы взяли её домой.', answer: 'We took her home', end: '.', extra: ['take', 'to'], why: '…' },
+] });
+</script>
+</body>
+</html>
+```
+
+- `choose` — выбрать слово вместо `___`; `spell` — собрать слово из букв; `build` — собрать предложение из слов.
+- `extra` — лишние буквы или слова, `why` — объяснение после ошибки, `also` — другие верные ответы.
+- Своё задание: вместо `type` — функция `render(task, { root, say, foot, done })`. Она рисует задание в `root`,
+  кладёт туда же `say` и `foot` и в конце вызывает `done({ count, wrote, right, fixed })`, где `count` —
+  число ошибок. Для вёрстки есть `Lesson.h` и `Lesson.shuffle`.
+- Чем больше ошибок в задании, тем меньше звезда.
+
+Посмотреть занятие до добавления: сохранить его как `lesson-draft.html` в корне проекта (в git не попадает)
+и открыть http://localhost:8000/lesson-draft.html.
+
+Добавить: `select add_lesson('ученик', 'english', 'Название', 'Тема', '<html>')`.
+
+## Как устроены задания по ивриту
 
 Таблица `sets` — наборы (`type`, `title`), таблица `items` — задания набора, поле `data`.
 Для набора типа `hebrew-spelling` задание выглядит так:
@@ -39,7 +89,7 @@ python -m http.server 8000
 
 Если в задании ошибка, приложение покажет её в меню, остальные задания будут работать.
 
-## Как добавлять слова
+## Как добавлять слова на иврите
 
 Слова добавляет Claude через функцию базы `add_hebrew_words(learner, set_title, words)`.
 Она проверяет разметку так же, как приложение, и создаёт набор одним вызовом.

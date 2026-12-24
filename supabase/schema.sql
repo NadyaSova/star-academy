@@ -1,5 +1,5 @@
 -- Схема базы. Уже применена к проекту Supabase (миграции initial_schema, sets_per_user, sets_user_id_not_null,
--- add_hebrew_words_function, add_hebrew_words_translation).
+-- add_hebrew_words_function, add_hebrew_words_translation, lessons_and_lesson_runs).
 -- Файл хранится для истории и на случай, если проект придётся создать заново.
 
 -- Наборы заданий и сами задания. Пользователь видит только свои наборы (sets.user_id),
@@ -165,3 +165,77 @@ end $$;
 
 revoke execute on function public.hebrew_plain(text) from public, anon, authenticated;
 revoke execute on function public.add_hebrew_words(text, text, jsonb) from public, anon, authenticated;
+
+-- ---------- Занятия-страницы (английский) ----------
+-- Миграция lessons_and_lesson_runs. Ученик видит только свои занятия, добавляет их администратор.
+create table public.lessons (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users on delete cascade,
+  subject    text not null check (subject in ('english')),
+  title      text not null,
+  topic      text,
+  html       text not null,
+  created_at timestamptz not null default now()
+);
+create index lessons_user_created on public.lessons (user_id, created_at desc);
+
+-- Каждое прохождение занятия до конца. details: [{ "task": 1, "count": 1, "wrote": "goed", "right": "went" }]
+create table public.lesson_runs (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  lesson_id  bigint not null references public.lessons on delete cascade,
+  total      int not null check (total >= 0),
+  correct    int not null check (correct between 0 and total),
+  mistakes   int not null check (mistakes >= 0),
+  details    jsonb not null default '[]',
+  started_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index lesson_runs_user_created on public.lesson_runs (user_id, created_at desc);
+create index lesson_runs_lesson_id on public.lesson_runs (lesson_id);
+
+alter table public.lessons     enable row level security;
+alter table public.lesson_runs enable row level security;
+
+create policy "lessons: own rows" on public.lessons
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+create policy "lesson_runs: read own rows" on public.lesson_runs
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+create policy "lesson_runs: add to own lessons" on public.lesson_runs
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id and exists (
+    select 1 from public.lessons l
+    where l.id = lesson_id and l.user_id = (select auth.uid())
+  ));
+
+revoke all on public.lessons, public.lesson_runs from anon, authenticated;
+grant select on public.lessons to authenticated;
+grant select, insert on public.lesson_runs to authenticated;
+
+-- Добавляет занятие ученику. Доступна только администратору (Supabase MCP или коннектор).
+create function public.add_lesson(learner text, subject text, title text, topic text, html text)
+returns bigint
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_owner uuid;
+  v_id    bigint;
+begin
+  select l.user_id into v_owner from public.learners l where l.alias = learner;
+  if v_owner is null then
+    raise exception 'Нет ученика «%». Есть: %', learner, (select string_agg(alias, ', ') from public.learners);
+  end if;
+  if coalesce(trim(title), '') = '' then
+    raise exception 'У занятия нет названия';
+  end if;
+  if position('lesson/lesson.js' in coalesce(html, '')) = 0 or position('Lesson.start' in html) = 0 then
+    raise exception 'Страница занятия должна подключать lesson/lesson.js и вызывать Lesson.start';
+  end if;
+  insert into public.lessons (user_id, subject, title, topic, html)
+    values (v_owner, add_lesson.subject, trim(add_lesson.title), nullif(trim(add_lesson.topic), ''), add_lesson.html)
+    returning id into v_id;
+  return v_id;
+end $$;
+revoke execute on function public.add_lesson(text, text, text, text, text) from public, anon, authenticated;

@@ -1,9 +1,13 @@
-import { supabase, getUser, signIn, signOut, loadProgress, saveResult, loadAttempts, loadRecentMistakes } from './db.js';
+import {
+  supabase, getUser, signIn, signOut, loadProgress, saveResult, loadAttempts, loadRecentMistakes,
+  loadLessons, loadLessonHtml, loadRuns, saveRun,
+} from './db.js';
 import { loadSets, allItems } from './data.js';
 import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
 import { dayFigure, drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { renderCalendar } from './calendar.js';
+import { buildPage, lessonCount, lessonList, lessonScreen, runHistory } from './lessons.js';
 import { searchKey } from './hebrew.js';
 import { h } from './dom.js';
 
@@ -13,9 +17,18 @@ const EXERCISES = {
 };
 
 const app = document.getElementById('app');
-const state = { user: null, sets: [], errors: [], progress: new Map() };
+const state = { user: null, sets: [], errors: [], progress: new Map(), lessons: [], runs: [] };
+
+// Цвет верхней полосы браузера: ночной для иврита и дневной для английского (фон в css/style.css).
+const THEME_COLORS = { night: '#12163a', day: '#bdeaf0' };
+
+function setTheme(name) {
+  document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name="theme-color"]').content = THEME_COLORS[name];
+}
 
 function show(...children) {
+  setTheme('night');
   app.replaceChildren(...children.filter(Boolean));
   window.scrollTo(0, 0);
 }
@@ -70,7 +83,82 @@ function showLogin() {
   show(form);
 }
 
-// ---------- Меню ----------
+// ---------- Выбор урока ----------
+
+function catPicture() {
+  return h('img', { class: 'cat', src: 'lesson/cat.svg', alt: '', width: 115, height: 92 });
+}
+
+function hebrewSummary() {
+  const items = allItems(state.sets);
+  if (items.length === 0) return 'Слов пока нет';
+  const { left } = dayProgress(items);
+  return left ? `На сегодня ${wordCount(left)}` : 'На сегодня всё повторено';
+}
+
+function englishSummary() {
+  if (state.lessons.length === 0) return 'Занятий пока нет';
+  const done = new Set(state.runs.map((run) => run.lesson_id));
+  const fresh = state.lessons.filter((lesson) => !done.has(lesson.id)).length;
+  return lessonCount(state.lessons.length) + (fresh ? `, новых:\u00a0${fresh}` : '');
+}
+
+function subjectCard(kind, picture, title, note, onclick) {
+  return h(
+    'button',
+    { class: `subject ${kind}`, type: 'button', onclick },
+    picture,
+    h('span', { class: 'subject-text' }, h('b', {}, title), h('span', {}, note)),
+  );
+}
+
+function showSubjects() {
+  show(
+    h(
+      'div',
+      { class: 'topbar' },
+      link('Статистика', () => showStats(showSubjects)),
+      link('Выйти', async () => {
+        await signOut();
+        showLogin();
+      }),
+    ),
+    h('h1', { class: 'today' }, 'Чем займёмся?'),
+    subjectCard('hebrew', constellation(null, dayFigure(), 14, Array(14).fill(true)), 'Иврит', hebrewSummary(), showMenu),
+    subjectCard('english', catPicture(), 'Английский', englishSummary(), showLessons),
+  );
+}
+
+// ---------- Английский ----------
+
+function showLessons() {
+  show(
+    h('div', { class: 'topbar' }, link('К урокам', showSubjects), link('Статистика', () => showStats(showLessons, 'Английский'))),
+    h('div', { class: 'meadow' }, catPicture()),
+    h('h1', { class: 'today' }, 'Английский'),
+    ...lessonList(state.lessons, state.runs, openLesson),
+  );
+  setTheme('day');
+}
+
+async function openLesson(lesson) {
+  show(h('p', { class: 'loading' }, 'Загрузка…'));
+  setTheme('day');
+  try {
+    const html = await buildPage(await loadLessonHtml(lesson.id));
+    show(
+      lessonScreen(lesson, html, {
+        save: async (run) => state.runs.unshift(await saveRun(run)),
+        onExit: showLessons,
+      }),
+    );
+  } catch (err) {
+    show(h('div', { class: 'topbar' }, link('К занятиям', showLessons)), errorBox('Не удалось открыть занятие: ' + err.message));
+  }
+  setTheme('day');
+}
+
+// ---------- Иврит: меню ----------
 
 // День целиком: сколько слов осталось и как отвечены уже пройденные (true — верно с первого раза).
 function dayProgress(items) {
@@ -113,11 +201,8 @@ function showMenu() {
     h(
       'div',
       { class: 'topbar' },
-      link('Статистика', showStats),
-      link('Выйти', async () => {
-        await signOut();
-        showLogin();
-      }),
+      link('К урокам', showSubjects),
+      link('Статистика', () => showStats(showMenu)),
     ),
     state.errors.length
       ? errorBox(h('b', {}, 'Ошибки в заданиях:'), h('ul', {}, state.errors.map((e) => h('li', {}, e))))
@@ -255,7 +340,7 @@ function loadInto(el, load, render) {
 }
 
 function calendarTab() {
-  return [loadInto(h('div'), loadAttempts, renderCalendar)];
+  return [loadInto(h('div'), loadAttempts, (attempts) => renderCalendar(attempts, state.runs, state.lessons))];
 }
 
 const WORDS_PER_PAGE = 20;
@@ -326,10 +411,12 @@ function wordsTab() {
 
 const STATS_TABS = [
   { title: 'Календарь', render: calendarTab },
-  { title: 'Слова', render: wordsTab },
+  { title: 'Иврит', render: wordsTab },
+  { title: 'Английский', render: () => runHistory(state.lessons, state.runs) },
 ];
 
-function showStats() {
+// back — экран, с которого открыли статистику.
+function showStats(back, title = STATS_TABS[0].title) {
   const content = h('div', { class: 'stats' });
   const buttons = STATS_TABS.map((tab) => h('button', { type: 'button', onclick: () => open(tab) }, tab.title));
 
@@ -338,9 +425,9 @@ function showStats() {
     content.replaceChildren(...tab.render());
   }
 
-  open(STATS_TABS[0]);
+  open(STATS_TABS.find((tab) => tab.title === title));
   show(
-    h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), link('В меню', showMenu)),
+    h('div', { class: 'topbar' }, h('h1', {}, 'Статистика'), link('Назад', back)),
     h('div', { class: 'tabs' }, buttons),
     content,
   );
@@ -354,9 +441,9 @@ async function start() {
 
   show(h('p', { class: 'loading' }, 'Загрузка…'));
   try {
-    const [{ sets, errors }, progress] = await Promise.all([loadSets(), loadProgress()]);
-    Object.assign(state, { sets, errors, progress });
-    showMenu();
+    const [{ sets, errors }, progress, lessons, runs] = await Promise.all([loadSets(), loadProgress(), loadLessons(), loadRuns()]);
+    Object.assign(state, { sets, errors, progress, lessons, runs });
+    showSubjects();
   } catch (err) {
     show(errorBox('Не удалось загрузить данные: ' + err.message));
   }

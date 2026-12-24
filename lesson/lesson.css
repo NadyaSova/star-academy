@@ -1,0 +1,78 @@
+/* Общий стиль занятий. Его подключает каждая страница занятия из таблицы lessons. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;800&display=swap");
+
+:root {
+  --around: #8fd0dc; --bg: #bdeaf0; --text: #1f3b3a; --muted: #4c6a68; --gap: #86aaa4; --focus: #1f3b3a;
+  --good: #187353; --miss: #bd4322; --tile: #e9f6ec; --tile-text: #1f3b3a; --main: #1c7d5a; --main-text: #fff;
+  --r: 16px; --big-r: 31px; --ui: Nunito, system-ui, sans-serif; --en: Fredoka, Nunito, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--around); color: var(--text); font-family: var(--ui); font-weight: 600; }
+p, h1, h2, ul { margin: 0; padding: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+
+#lesson { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; max-width: 480px; margin: 0 auto; background: var(--bg); overflow: hidden; }
+.scene svg { display: block; width: 100%; }
+.task { position: relative; margin-top: -22px; border-radius: 28px 28px 0 0; background: #fff; flex: 1; display: flex; flex-direction: column; padding: 22px 22px calc(24px + env(safe-area-inset-bottom)); }
+.ask { font-size: 17px; line-height: 24px; color: var(--muted); text-align: center; }
+.ask b { color: var(--text); font-family: var(--en); font-size: 1.15em; }
+.sentence { margin-top: 14px; font-family: var(--en); font-size: 30px; line-height: 1.4; font-weight: 500; text-align: center; text-wrap: balance; }
+.translation { margin-top: 6px; font-size: 18px; line-height: 25px; color: var(--muted); text-align: center; text-wrap: balance; }
+.gap { display: inline-block; min-width: 3.2em; min-height: 1.25em; padding: 0 .25em; line-height: 1.25; border-bottom: 3px dashed var(--gap); }
+.gap.ok { border-bottom-style: solid; border-color: var(--good); color: var(--good); }
+.gap.bad { border-bottom-style: solid; border-color: var(--miss); color: var(--miss); }
+
+.line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 58px; margin-top: 20px; }
+.line.words { min-height: 118px; align-content: flex-start; padding: 8px 0; }
+.slot { width: 42px; height: 52px; border-radius: var(--r); border: 2px dashed var(--gap); }
+.end { font: 600 30px/1 var(--en); }
+.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.tile { box-shadow: 0 4px 0 #a9d5b7; min-width: 46px; min-height: 52px; padding: 4px 14px; border-radius: var(--r); background: var(--tile); color: var(--tile-text); font-family: var(--en); font-size: 24px; line-height: 1.2; font-weight: 600; transition: transform .12s; }
+.tile.letter { width: 48px; padding: 4px 0; font-size: 28px; }
+.line .tile.letter { width: 42px; min-width: 0; }
+.tile.used { visibility: hidden; }
+.tile.wrong { box-shadow: 0 0 0 3px var(--miss) !important; }
+.tile:active:enabled { transform: scale(.95); }
+.choices { display: flex; flex-direction: column; gap: 12px; }
+.choices .tile { min-height: 60px; font-size: 27px; }
+.foot { margin-top: auto; padding-top: 22px; display: flex; flex-direction: column; gap: 18px; }
+.big { width: 100%; min-height: 62px; padding: 10px 24px; border-radius: var(--big-r); background: var(--main); color: var(--main-text); font-size: 21px; font-weight: 800; }
+.big:disabled { opacity: .4; }
+.say { margin-top: 16px; text-align: center; font-size: 18px; line-height: 26px; text-wrap: balance; }
+.say b { display: block; font-size: 28px; line-height: 38px; }
+.say.good b { color: var(--good); }
+.say.bad b { color: var(--miss); }
+
+.big.second { min-height: 48px; background: none; color: var(--main); text-decoration: underline; text-underline-offset: 4px; font-size: 18px; }
+
+.final { text-align: center; }
+.final h1 { font-size: 36px; line-height: 44px; }
+.score { margin-top: 6px; font-size: 21px; line-height: 30px; }
+.final h2 { margin: 24px 0 6px; font-size: 18px; line-height: 26px; }
+.final li { list-style: none; padding: 5px 0; font-family: var(--en); font-size: 20px; line-height: 28px; }
+.final s { display: block; color: var(--miss); text-decoration-thickness: 2px; }
+
+/* Кошка */
+.world { transition: transform .9s ease-in-out; }
+.walker { transition: transform .9s ease-in-out; }
+.hop { animation: hop .9s ease-in-out; }
+@keyframes hop { 45% { transform: translateY(-46px); } }
+.pop { animation: pop .5s .55s ease-out backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { from { transform: scale(.4); } 60% { transform: scale(1.35); } }
+
+@media (max-height: 740px) {
+  .scene.playing svg { max-height: 165px; }
+  .task { padding-top: 16px; }
+  .sentence { font-size: 26px; margin-top: 8px; }
+  .foot { padding-top: 14px; gap: 12px; }
+  .choices .tile { min-height: 52px; }
+  .line { margin-top: 12px; }
+  .say { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

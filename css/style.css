@@ -6,12 +6,27 @@
   --dot: #7a80c4;
   --star: #ffd65a;
   --miss: #ff9e7a;
+  --mint: #a5e6df;
   --light: #f2f1ff;
   --soft: #dadcf8;
   --muted: #b5b9e3;
   --he: Fredoka, Arial, "Noto Sans Hebrew", sans-serif;
   color-scheme: dark;
 }
+
+/* Дневные цвета: экраны английского */
+[data-theme="day"] {
+  --bg: #bdeaf0;
+  --field: #fff;
+  --line: #a9d5b7;
+  --stroke: #3f7f78;
+  --miss: #a83a1d;
+  --light: #1f3b3a;
+  --soft: #2f514f;
+  --muted: #3a5b59;
+  color-scheme: light;
+}
+[data-theme="day"] :focus-visible { outline-color: var(--light); }
 
 * { box-sizing: border-box; }
 
@@ -121,6 +136,44 @@ input {
 .planet { flex: none; width: 64px; height: 64px; }
 .planet ellipse { fill: none; stroke: var(--light); stroke-width: 2.5; }
 
+/* Выбор урока */
+.subject {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 168px;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 28px;
+  text-align: start;
+}
+.subject.hebrew { background: var(--field); }
+.subject.english { background: linear-gradient(#bdeaf0 72%, #6cc08b 72%); color: #1f3b3a; }
+.subject .constellation, .subject .cat { flex: none; width: 128px; height: auto; margin: 0; }
+.subject-text { flex: 1; min-width: 0; }
+.subject-text b { display: block; font-size: 25px; line-height: 34px; font-weight: 800; }
+.subject-text span { font-size: 17px; line-height: 24px; }
+
+/* Список занятий */
+.meadow { margin: 8px -24px 0; text-align: center; background: radial-gradient(ellipse 62% 34% at 50% 100%, #6cc08b 99%, transparent); }
+.meadow .cat { display: block; width: 150px; height: auto; margin: 0 auto; }
+.lesson-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 12px; padding: 14px 16px; border-radius: 22px; background: var(--field); text-align: start; }
+.lesson-star { flex: none; width: 46px; }
+.lesson-star svg { display: block; width: 100%; }
+.lesson-star path { fill: none; stroke: #86aaa4; stroke-width: 2.5; stroke-linejoin: round; }
+.lesson-star.done path { fill: #ffc93c; stroke: #ffc93c; }
+.lesson-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 17px; line-height: 24px; }
+.lesson-text > * { display: block; }
+.lesson-text b { font-size: 20px; line-height: 28px; font-weight: 800; }
+.lesson-last { color: var(--muted); }
+
+/* Занятие на весь экран */
+.lesson-screen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.lesson-screen .topbar { width: 100%; max-width: 480px; margin: 0 auto; padding: calc(4px + env(safe-area-inset-top)) 22px 4px; }
+.lesson-frame { flex: 1; width: 100%; min-height: 0; border: 0; }
+.lesson-warning { padding: 8px 22px; background: #fff; color: var(--miss); font-size: 16px; line-height: 23px; text-align: center; }
+
 /* Упражнение на иврите */
 .exercise { flex: 1; display: flex; flex-direction: column; }
 .sentence {
@@ -212,19 +265,40 @@ input {
 }
 button.cal-day { color: var(--light); }
 .cal-day[aria-pressed="true"] { border-color: var(--stroke); background: var(--field); }
-.cal-star { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
-.cal-star svg { display: block; width: 100%; }
+.cal-star { display: flex; align-items: center; justify-content: center; gap: 1px; height: 26px; }
+.day-star svg { display: block; }
+.day-star.hebrew { fill: var(--star); }
+.day-star.english { fill: var(--mint); }
 .cal-star.empty::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
 
-.day-card { margin-top: 16px; padding: 18px 16px; border-radius: 28px; background: var(--field); text-align: center; }
-.day-card h3 { margin: 0 0 10px; font-size: 19px; line-height: 26px; font-weight: 800; }
-.stats .day-card .muted { margin: 0; }
-.facts { display: flex; }
-.fact { flex: 1; min-width: 0; }
-.fact b { display: block; font-size: 34px; line-height: 40px; font-weight: 800; }
-.fact span { font-size: 16px; line-height: 22px; color: var(--soft); }
-.fact.fresh b { color: var(--star); }
-.fact.wrong b { color: var(--miss); }
+.legend { display: flex; justify-content: center; gap: 22px; margin-top: 8px; font-size: 15px; line-height: 22px; color: var(--soft); }
+.legend > span { display: flex; align-items: center; gap: 6px; }
+
+.day h3 { margin: 18px 0 10px; font-size: 19px; line-height: 26px; font-weight: 800; }
+.stats .day .muted { margin: 0; }
+.day-card { padding: 16px 18px; border-radius: 26px; background: var(--field); }
+.day-card + .day-card { margin-top: 12px; }
+.day-card h4 { display: flex; justify-content: space-between; align-items: center; height: 30px; margin: 0 0 18px; font-size: 22px; line-height: 30px; font-weight: 800; }
+.day-card img { position: relative; top: -3px; }
+.day-card.english img { transform: scaleX(-1); }
+.day-line { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; line-height: 25px; }
+.day-line + .day-line { margin-top: 10px; }
+.day-line b { font-weight: 800; }
+.day-line small { display: block; font-size: 15px; line-height: 21px; color: var(--muted); }
+.day-line .wrong, .day-line .clean { white-space: nowrap; color: var(--miss); }
+.day-line .clean { color: var(--mint); }
+
+[hidden] { display: none !important; }
+
+.run { border-bottom: 1px solid var(--line); }
+.run summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 12px 0; font-size: 17px; line-height: 26px; cursor: pointer; }
+.run summary::-webkit-details-marker { display: none; }
+.run summary b { font-weight: 800; }
+.run-info { flex-basis: 100%; font-size: 16px; line-height: 23px; color: var(--muted); }
+.run .wrong { color: var(--miss); }
+.run .clean { color: var(--mint); }
+.run ul { margin: 0 0 14px; padding-inline-start: 20px; font-size: 17px; line-height: 27px; }
+.stats .run p.muted { margin: 0 0 14px; }
 
 .table-box { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 17px; }

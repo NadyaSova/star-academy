@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -90 115 92" width="115" height="92">
+  <defs>
+    <radialGradient id="mask"><stop offset="0" stop-color="#99694e"/><stop offset=".86" stop-color="#ad7f62"/><stop offset="1" stop-color="#ad7f62" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#80563f"/><stop offset="1" stop-color="#b08567"/></linearGradient>
+    <linearGradient id="leg" gradientUnits="userSpaceOnUse" x1="0" y1="-20" x2="0" y2="-4"><stop offset="0" stop-color="#f8eee0"/><stop offset=".75" stop-color="#946548"/></linearGradient>
+    <linearGradient id="leg2" gradientUnits="userSpaceOnUse" x1="0" y1="-20" x2="0" y2="-4"><stop offset="0" stop-color="#d8c2a6"/><stop offset=".75" stop-color="#80563f"/></linearGradient>
+    <linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="-22" y1="0" x2="-40" y2="0"><stop offset="0" stop-color="#e6d3b9"/><stop offset=".8" stop-color="#946548"/></linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d3b9"/><stop offset=".6" stop-color="#f8eee0"/></linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-22 -27C-40 -25 -49 -39 -42 -53" fill="none" stroke="url(#tail)" stroke-width="7"/>
+  <path d="M-9.500 -20L-9 -4M12 -20L12.500 -4" fill="none" stroke="url(#leg2)" stroke-width="7.500"/>
+  <path d="M-27 -26C-27 -38 -14 -41 0 -40L34 -46C36 -32 30 -17 18 -15C6 -13 -8 -14 -15 -14C-24 -14 -27 -19 -27 -26Z" fill="url(#fur)"/>
+  <path d="M-19.500 -18L-19 -4M22 -18L22.500 -4" fill="none" stroke="url(#leg)" stroke-width="8"/>
+  <path d="M1 -60C-2 -68 -4 -76 -2.500 -83C5 -82 13 -78 19 -74ZM47 -60C50 -68 52 -76 50.500 -83C43 -82 35 -78 29 -74Z" fill="url(#ear)"/>
+  <path d="M3 -65C1 -70 0 -75 .3 -79.500C5 -78 10 -76 14 -72ZM45 -65C47 -70 48 -75 47.700 -79.500C43 -78 38 -76 34 -72Z" fill="#d9a796"/>
+  <path d="M24 -77C39 -77 50 -69 50 -57C50 -51 46 -47 42 -44C37 -38 31 -35 24 -35C17 -35 11 -38 6 -44C2 -47 -2 -51 -2 -57C-2 -69 9 -77 24 -77Z" fill="#f6eada"/>
+  <path d="M4 -67C8 -72 11 -74 16 -75L11 -66ZM44 -67C40 -72 37 -74 32 -75L37 -66Z" fill="#f6eada"/>
+  <ellipse cx="24" cy="-53" rx="22.500" ry="16.500" fill="url(#mask)"/>
+  <g fill="#f79a92" opacity=".75"><ellipse cx="8.500" cy="-48.500" rx="4" ry="2.500"/><ellipse cx="39.500" cy="-48.500" rx="4" ry="2.500"/></g>
+  <g fill="#6b4532"><circle cx="12.500" cy="-56.500" r="5.200"/><circle cx="35.500" cy="-56.500" r="5.200"/></g>
+  <g fill="#6cc1f0"><circle cx="12.500" cy="-56.500" r="4.600"/><circle cx="35.500" cy="-56.500" r="4.600"/></g>
+  <g fill="#17212e"><circle cx="12.800" cy="-56.700" r="3"/><circle cx="35.200" cy="-56.700" r="3"/></g>
+  <g fill="#fff"><circle cx="14" cy="-58.200" r="1.400"/><circle cx="36.400" cy="-58.200" r="1.400"/><circle cx="11.400" cy="-55" r=".7"/><circle cx="33.800" cy="-55" r=".7"/></g>
+  <path d="M21 -49.500Q24 -51 27 -49.500Q26.500 -46.500 24 -46Q21.500 -46.500 21 -49.500Z" fill="#432a20"/>
+  <path d="M24 -46V-44.200M17 -45.300Q19.500 -41 24 -44.200Q28.500 -41 31 -45.300" fill="none" stroke="#432a20" stroke-width="1.200"/>
+  <path d="M12 -47L-5 -49M12 -44.500L-4 -42M36 -47L53 -49M36 -44.500L52 -42" fill="none" stroke="#fff" stroke-width=".7"/>
+  <path d="M13 -34.500Q24 -29 35 -34.500" fill="none" stroke="#d8502f" stroke-width="3.500"/></g>
+  <path d="M24.0 -33.5L25.2 -31.1L27.8 -30.7L25.9 -28.9L26.4 -26.3L24.0 -27.5L21.6 -26.3L22.1 -28.9L20.2 -30.7L22.8 -31.1Z" fill="#ffc93c" stroke="#ffc93c" stroke-width=".8" stroke-linejoin="round"/>
+</svg>

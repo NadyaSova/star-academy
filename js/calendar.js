@@ -2,6 +2,7 @@
 
 import { dateKey, today } from './srs.js';
 import { starPoints } from './constellation.js';
+import { lessonCount, mistakeText, plural } from './lessons.js';
 import { h } from './dom.js';
 
 const WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -20,20 +21,47 @@ export function countByDay(attempts) {
     if (!correct) day.wrong++;
     seen.add(item_id);
   }
-  return new Map([...days].map(([key, { ids, fresh, wrong }]) => [key, { words: ids.size, fresh, wrong }]));
+  return new Map([...days].map(([key, { ids, fresh, wrong }]) => [key, { words: ids.size, fresh, wrong, runs: [] }]));
 }
 
-// Чем больше слов за день, тем крупнее звезда.
-function drawDayStar(words) {
-  const radius = words > 20 ? 15 : words > 10 ? 11 : 8;
-  const el = document.createElement('span');
-  el.className = 'cal-star';
-  el.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true"><polygon class="c-star" points="${starPoints(16, 16, radius)}"/></svg>`;
+// Добавляет к дням прохождения занятий по английскому.
+function addLessons(days, runs) {
+  for (const run of runs) {
+    const key = dateKey(new Date(run.created_at));
+    if (!days.has(key)) days.set(key, { words: 0, fresh: 0, wrong: 0, runs: [] });
+    days.get(key).runs.push(run);
+  }
+  return days;
+}
+
+// Звезда предмета: у иврита жёлтая четырёхконечная, у английского бирюзовая пятиконечная.
+function drawStar(subject, size) {
+  const shape =
+    subject === 'hebrew'
+      ? `<polygon points="${starPoints(12, 12, 11)}"/>`
+      : '<path d="M12 1.5L15.1 8.7L23 9.4L17 14.6L18.8 22.3L12 18.2L5.2 22.3L7 14.6L1 9.4L8.9 8.7Z"/>';
+  const el = h('span', { class: `day-star ${subject}` });
+  el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${shape}</svg>`;
   return el;
 }
 
-function plural(n, one, few, many) {
-  return { one, few }[new Intl.PluralRules('ru').select(n)] ?? many;
+function dayStars({ words, runs }) {
+  const both = words && runs.length;
+  return h(
+    'span',
+    { class: 'cal-star' },
+    words ? drawStar('hebrew', both ? 17 : 22) : null,
+    runs.length ? drawStar('english', both ? 16 : 20) : null,
+  );
+}
+
+function legend() {
+  return h(
+    'div',
+    { class: 'legend' },
+    h('span', {}, drawStar('hebrew', 16), 'иврит'),
+    h('span', {}, drawStar('english', 15), 'английский'),
+  );
 }
 
 const longDate = (date) => date.toLocaleDateString('ru', { day: 'numeric', month: 'long' });
@@ -43,37 +71,61 @@ function dayTitle(date) {
   return `${longDate(date)}, ${date.toLocaleDateString('ru', { weekday: 'long' })}`;
 }
 
-function fact(kind, number, text) {
-  return h('div', { class: `fact ${kind}` }, h('b', {}, number), h('span', {}, text));
+const wordText = (n) => plural(n, 'слово', 'слова', 'слов');
+
+function cardLine(title, note, mistakes) {
+  return h(
+    'div',
+    { class: 'day-line' },
+    h('span', {}, h('b', {}, title), note ? h('small', {}, note) : null),
+    h('span', { class: mistakes ? 'wrong' : 'clean' }, mistakeText(mistakes)),
+  );
 }
 
-function dayCard(date, counts) {
+function subjectCard(subject, title, picture, lines) {
+  return h(
+    'div',
+    { class: `day-card ${subject}` },
+    h('h4', {}, title, h('img', { src: picture, alt: '', height: 38 })),
+    lines,
+  );
+}
+
+// Под календарём у каждого предмета своя карточка.
+function dayCards(date, counts, lessonsById) {
+  const title = h('h3', {}, dayTitle(date));
+  if (!counts) return [title, h('p', { class: 'muted' }, 'Занятий ещё не было')];
+  const { words, fresh, wrong, runs } = counts;
   return [
-    h('h3', {}, dayTitle(date)),
-    counts
-      ? h(
-          'div',
-          { class: 'facts' },
-          fact('all', counts.words, plural(counts.words, 'слово', 'слова', 'слов')),
-          fact('fresh', counts.fresh, plural(counts.fresh, 'новое', 'новых', 'новых')),
-          fact('wrong', counts.wrong, plural(counts.wrong, 'ошибка', 'ошибки', 'ошибок')),
-        )
-      : h('p', { class: 'muted' }, 'Занятий ещё не было'),
-  ];
+    title,
+    words
+      ? subjectCard('hebrew', 'Иврит', 'icons/constellation.svg', [
+          cardLine(wordText(words), fresh ? plural(fresh, 'новое', 'новых', 'новых') : 'без новых', wrong),
+        ])
+      : null,
+    runs.length
+      ? subjectCard('english', 'Английский', 'lesson/cat.svg', runs.map((run) => {
+          const lesson = lessonsById.get(run.lesson_id);
+          return cardLine(lesson?.title ?? 'Занятие', lesson?.topic, run.mistakes);
+        }))
+      : null,
+  ].filter(Boolean);
 }
 
+// attempts — ответы по ивриту от старых к новым, runs — прохождения занятий по английскому от новых к старым.
 // Один месяц с кнопками «назад» и «вперёд»: от месяца первого занятия до текущего.
-export function renderCalendar(attempts) {
-  const days = countByDay(attempts);
+export function renderCalendar(attempts, runs, lessons) {
+  const days = addLessons(countByDay(attempts), runs);
   const now = new Date();
   const lastMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const first = attempts.length ? new Date(attempts[0].created_at) : now;
+  const first = new Date(Math.min(now, ...[attempts[0], runs.at(-1)].filter(Boolean).map((row) => new Date(row.created_at))));
   const firstMonth = new Date(first.getFullYear(), first.getMonth(), 1);
   let month = lastMonth;
 
   const title = h('h2', { 'aria-live': 'polite' });
   const grid = h('div', { class: 'calendar' });
-  const card = h('section', { class: 'day-card', 'aria-live': 'polite' });
+  const card = h('section', { class: 'day', 'aria-live': 'polite' });
+  const lessonsById = new Map(lessons.map((lesson) => [lesson.id, lesson]));
   const prev = h('button', { class: 'month-button', type: 'button', 'aria-label': 'Предыдущий месяц', onclick: () => move(-1) }, '‹');
   const next = h('button', { class: 'month-button', type: 'button', 'aria-label': 'Следующий месяц', onclick: () => move(1) }, '›');
 
@@ -91,12 +143,17 @@ export function renderCalendar(attempts) {
       const mark = key < today() ? h('span', { class: 'cal-star empty' }) : null;
       return { date, el: h('div', { class: 'cal-day' }, number, mark) };
     }
-    const words = counts ? `${counts.words} ${plural(counts.words, 'слово', 'слова', 'слов')}` : 'занятий ещё не было';
+    const words = counts
+      ? [
+          counts.words ? `иврит, ${wordText(counts.words)}` : null,
+          counts.runs.length ? `английский, ${lessonCount(counts.runs.length)}` : null,
+        ].filter(Boolean).join(', ')
+      : 'занятий ещё не было';
     const el = h(
       'button',
       { class: 'cal-day', type: 'button', 'aria-label': `${longDate(date)}: ${words}`, onclick: () => select(date) },
       number,
-      counts ? drawDayStar(counts.words) : h('span', { class: 'cal-star empty' }),
+      counts ? dayStars(counts) : h('span', { class: 'cal-star empty' }),
     );
     return { date, el, selectable: true };
   }
@@ -108,7 +165,7 @@ export function renderCalendar(attempts) {
     for (const cell of cells) {
       if (cell.selectable) cell.el.setAttribute('aria-pressed', dateKey(cell.date) === key);
     }
-    card.replaceChildren(...dayCard(date, days.get(key)));
+    card.replaceChildren(...dayCards(date, days.get(key), lessonsById));
   }
 
   function draw() {
@@ -135,5 +192,5 @@ export function renderCalendar(attempts) {
   }
 
   draw();
-  return h('div', {}, h('div', { class: 'month' }, prev, title, next), grid, card);
+  return h('div', {}, h('div', { class: 'month' }, prev, title, next), grid, legend(), card);
 }
