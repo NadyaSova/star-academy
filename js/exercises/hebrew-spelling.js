@@ -1,4 +1,4 @@
-// Упражнение: предложение на иврите, в слове пропущены буквы, нужно выбрать правильные.
+// Упражнение: предложение на иврите с переводом на русский, в слове пропущены буквы, нужно выбрать правильные.
 // onAnswer(correct) — вызывается сразу после последней буквы, возвращает подпись под ответом или null;
 // onDone({ correct, answer }) — после «Дальше». correct: все буквы выбраны верно с первого раза;
 // answer — слово так, как его написал ученик.
@@ -59,11 +59,12 @@ export function renderHebrewSpelling(root, item, { onAnswer, onDone }) {
   const next = h('button', { class: 'big' }, 'Дальше');
   const actions = h('div', { class: 'bottom' }, question, options);
 
-  root.replaceChildren(
+  root.replaceChildren(...[
     h('div', { class: 'sentence', lang: 'he' }, before, word, after),
+    item.translation ? h('p', { class: 'translation' }, item.translation) : null,
     feedback,
     actions,
-  );
+  ].filter(Boolean));
 
   const chosen = [];
   let allRight = true;

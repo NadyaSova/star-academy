@@ -1,5 +1,5 @@
 // Загрузка наборов заданий из Supabase (таблицы sets и items).
-// Набор: { type, title }. Задание: items.data, для hebrew-spelling это { word, sentence }.
+// Набор: { type, title }. Задание: items.data, для hebrew-spelling это { word, sentence, translation }.
 
 import { supabase } from './db.js';
 import { parseWord } from './hebrew.js';

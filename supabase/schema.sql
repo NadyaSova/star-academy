@@ -1,5 +1,5 @@
 -- Схема базы. Уже применена к проекту Supabase (миграции initial_schema, sets_per_user, sets_user_id_not_null,
--- add_hebrew_words_function).
+-- add_hebrew_words_function, add_hebrew_words_translation).
 -- Файл хранится для истории и на случай, если проект придётся создать заново.
 
 -- Наборы заданий и сами задания. Пользователь видит только свои наборы (sets.user_id),
@@ -16,7 +16,7 @@ create index sets_user_id on public.sets (user_id);
 create table public.items (
   id         bigint generated always as identity primary key,
   set_id     bigint not null references public.sets on delete cascade,
-  data       jsonb not null,             -- для hebrew-spelling: { "word": "[ת]מיד", "sentence": "אני {word} ..." }
+  data       jsonb not null,             -- для hebrew-spelling: { "word": "[ת]מיד", "sentence": "אני {word} ...", "translation": "Я всегда ..." }
   created_at timestamptz not null default now()
 );
 create index items_set_id on public.items (set_id);
@@ -74,7 +74,7 @@ grant select, insert, update, delete on public.progress to authenticated;
 grant select, insert on public.attempts to authenticated;
 
 -- ---------- Добавление слов администратором (скилл hebrew-spelling-words) ----------
--- Миграция add_hebrew_words_function. Таблица и функции недоступны из приложения:
+-- Миграции add_hebrew_words_function и add_hebrew_words_translation. Таблица и функции недоступны из приложения:
 -- ими пользуется только администратор через Supabase MCP или коннектор.
 
 -- Короткие имена учеников, чтобы не хранить email в скилле. Заполняется вручную.
@@ -139,6 +139,9 @@ begin
     if position('{word}' in coalesce(v_w->>'sentence', '')) = 0 then
       raise exception 'В предложении для «%» нет {word}', v_pat;
     end if;
+    if coalesce(v_w->>'translation', '') !~ '[а-яА-ЯёЁ]' then
+      raise exception 'Для «%» нет перевода предложения на русский: добавьте поле translation', v_pat;
+    end if;
   end loop;
 
   insert into public.sets (user_id, type, title)
@@ -149,7 +152,8 @@ begin
     v_pat := v_w->>'word';
     v_plain := public.hebrew_plain(v_pat);
     insert into public.items (set_id, data)
-      values (v_set, jsonb_build_object('word', v_pat, 'sentence', v_w->>'sentence'));
+      values (v_set, jsonb_build_object(
+        'word', v_pat, 'sentence', v_w->>'sentence', 'translation', trim(v_w->>'translation')));
     update public.progress set box = 1, due_date = v_today
       where user_id = v_owner and item_id = 'he:' || v_plain;
     out_word := v_pat;

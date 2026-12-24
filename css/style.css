@@ -134,6 +134,7 @@ input {
   font-weight: 500;
   color: var(--soft);
 }
+.translation { margin-top: 12px; text-align: center; text-wrap: balance; font-size: 20px; line-height: 28px; color: var(--muted); }
 .word-box { white-space: nowrap; }
 .word { font-weight: 700; color: var(--star); }
 .blank {
@@ -244,6 +245,7 @@ td .new { color: var(--muted); }
   .constellation.day { width: 230px; margin-top: 4px; }
   .constellation.large { width: 250px; margin-top: 12px; }
   .sentence { margin-top: 18px; }
+  .translation { margin-top: 6px; font-size: 18px; line-height: 24px; }
   .feedback { margin-top: 14px; }
   .options button { width: min(124px, calc(50% - 12px)); font-size: 70px; }
   .question { margin-bottom: 14px; }
