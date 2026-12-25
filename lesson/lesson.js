@@ -60,8 +60,9 @@ function sceneSvg(fresh) {
     return `<svg viewBox="0 0 480 262"><path d="M0 262V204Q120 168 240 190T480 184V262Z" fill="#6cc08b"/>${stars}<g transform="translate(224 224) scale(1.5)">${CAT}</g></svg>`;
   }
   const end = catX(N);
+  // Пейзаж шире картинки: на невысоком экране она уменьшается и по бокам видно больше.
   let hills = '', stones = '';
-  for (let x = -300; x < end + 500; x += 260) hills += `<ellipse cx="${x}" cy="200" rx="170" ry="${60 + (Math.abs(x) % 3) * 14}" fill="#93d6a6"/>`;
+  for (let x = -560; x < end + 900; x += 260) hills += `<ellipse cx="${x}" cy="200" rx="170" ry="${60 + (Math.abs(x) % 3) * 14}" fill="#93d6a6"/>`;
   for (let i = 0; i < N; i++) {
     const x = catX(i + 1), y = stoneY(i), answered = i < errors.length, k = answered ? starSize(errors[i]) : 1, color = answered ? '#ffc93c' : '#fff';
     const last = fresh && i === errors.length - 1;
@@ -70,7 +71,7 @@ function sceneSvg(fresh) {
   }
   const hx = end + 62;
   const house = `<rect x="${hx}" y="112" width="112" height="80" fill="#fff4dc"/><path d="M${hx - 16} 114L${hx + 56} 58L${hx + 128} 114Z" fill="#d8502f"/><path d="M${hx + 14} 192V152Q${hx + 30} 134 ${hx + 46} 152V192Z" fill="#8a5a3c"/><rect x="${hx + 66}" y="134" width="30" height="28" rx="3" fill="#8fd0dc"/>`;
-  return `<svg viewBox="0 0 480 236" preserveAspectRatio="xMidYMax slice"><g class="world">${hills}<rect x="-400" y="184" width="${end + 1000}" height="60" fill="#6cc08b"/>${house}${stones}
+  return `<svg viewBox="0 0 480 236" preserveAspectRatio="xMidYMax meet"><g class="world">${hills}<rect x="-700" y="184" width="${end + 1700}" height="60" fill="#6cc08b"/>${house}${stones}
     <g class="walker"><g class="jumper"><g transform="scale(.9)">${CAT}</g></g></g></g></svg>`;
 }
 
