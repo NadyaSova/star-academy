@@ -304,6 +304,12 @@ button.cal-day { color: var(--light); }
 table { width: 100%; border-collapse: collapse; font-size: 17px; }
 th, td { padding: 0 6px 0 0; border-bottom: 1px solid var(--line); text-align: start; white-space: nowrap; }
 th { padding-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted); }
+th:has(.sort) { padding-bottom: 0; }
+.sort { min-height: 44px; }
+.sort:focus-visible { outline-offset: -3px; }
+th[aria-sort] .sort { color: var(--star); }
+th[aria-sort="ascending"] .sort::after { content: " ↑"; }
+th[aria-sort="descending"] .sort::after { content: " ↓"; }
 td { height: 54px; }
 th:last-child, td:last-child { padding-right: 0; text-align: end; }
 td .he { font-size: 23px; font-weight: 500; }

@@ -3,7 +3,7 @@ import {
   loadLessons, loadLessonHtml, loadLessonPages, loadRuns, saveRun,
 } from './db.js';
 import { loadSets, allItems } from './data.js';
-import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle } from './srs.js';
+import { MAX_BOX, nextState, pickSession, isDue, isDoneToday, shuffle, today } from './srs.js';
 import { renderHebrewSpelling } from './exercises/hebrew-spelling.js';
 import { dayFigure, drawBrightness, drawConstellation, drawPlanet, randomFigure } from './constellation.js';
 import { renderCalendar } from './calendar.js';
@@ -300,6 +300,7 @@ function runSession(items, { day } = {}) {
 
 // ---------- Статистика (для мамы) ----------
 
+// Заголовок — текст или готовый <th>.
 function table(headers, rows) {
   return h(
     'div',
@@ -307,7 +308,7 @@ function table(headers, rows) {
     h(
       'table',
       {},
-      h('thead', {}, h('tr', {}, headers.map((text) => h('th', { scope: 'col' }, text)))),
+      h('thead', {}, h('tr', {}, headers.map((head) => (head instanceof Node ? head : h('th', { scope: 'col' }, head))))),
       h('tbody', {}, rows.map((cells) => h('tr', {}, cells.map((cell) => h('td', {}, cell))))),
     ),
   );
@@ -347,7 +348,7 @@ const ROWS_PER_PAGE = 20;
 
 // Список с поиском: сначала первые 20 строк, по кнопке — ещё по 20.
 // rowText(row) — текст, по которому ищем; toKey — приводит текст и запрос к одному виду;
-// render(rows) — элементы для найденных строк.
+// render(rows, update) — элементы для найденных строк; update() рисует список заново, если изменился порядок rows.
 function searchList({ label, rows, toKey, rowText, render }) {
   const keys = new Map(rows.map((row) => [row, toKey(rowText(row))]));
   let limit = ROWS_PER_PAGE;
@@ -380,7 +381,7 @@ function searchList({ label, rows, toKey, rowText, render }) {
     list.replaceChildren(
       ...(query && found.length === 0
         ? [h('p', { class: 'muted' }, 'Ничего не нашлось.')]
-        : render(found.slice(0, limit))),
+        : render(found.slice(0, limit), update)),
     );
     more.hidden = left <= 0;
     more.textContent = `Показать ещё ${Math.min(left, ROWS_PER_PAGE)} из ${left}`;
@@ -390,20 +391,53 @@ function searchList({ label, rows, toKey, rowText, render }) {
   return [search, list, more];
 }
 
+const byBox = (a, b) => (a.p?.box ?? 0) - (b.p?.box ?? 0);
+const byMistakes = (a, b) => (a.p?.wrong_count ?? -1) - (b.p?.wrong_count ?? -1);
+// Новое слово можно учить уже сегодня, поэтому оно стоит перед завтрашними.
+const dueDate = ({ p }) => p?.due_date ?? today();
+
+// Столбцы таблицы слов. compare — порядок по возрастанию; descFirst — первое нажатие сортирует по убыванию.
+const WORD_COLUMNS = [
+  { title: 'Слово', compare: (a, b) => a.item.parsed.plain.localeCompare(b.item.parsed.plain, 'he') },
+  { title: 'Яркость', compare: byBox },
+  { title: 'Ошибки', compare: byMistakes, descFirst: true },
+  { title: 'Повторить', compare: (a, b) => dueDate(a).localeCompare(dueDate(b)) },
+];
+
 function wordsTab() {
-  const rows = allItems(state.sets)
-    .map((item) => ({ item, p: state.progress.get(item.id) }))
-    .sort(
-      (a, b) =>
-        (b.p?.wrong_count ?? -1) - (a.p?.wrong_count ?? -1) || (a.p?.box ?? 0) - (b.p?.box ?? 0),
+  const rows = allItems(state.sets).map((item) => ({ item, p: state.progress.get(item.id) }));
+  let sorted; // столбец, по которому отсортирована таблица
+  let desc;
+
+  // При равенстве выше слова, где больше ошибок, потом менее яркие.
+  function sortBy(column) {
+    desc = column === sorted ? !desc : Boolean(column.descFirst);
+    sorted = column;
+    rows.sort((a, b) => (desc ? -1 : 1) * column.compare(a, b) || byMistakes(b, a) || byBox(a, b));
+  }
+
+  function sortHeader(column, update) {
+    const active = column === sorted;
+    const onclick = () => {
+      sortBy(column);
+      update();
+      document.querySelector('th[aria-sort] button').focus(); // таблица нарисована заново, возвращаем фокус
+    };
+    return h(
+      'th',
+      { scope: 'col', 'aria-sort': active && (desc ? 'descending' : 'ascending') },
+      h('button', { class: 'sort', type: 'button', onclick }, column.title),
     );
+  }
+
+  sortBy(WORD_COLUMNS.find((column) => column.title === 'Повторить'));
   return [
     ...searchList({
       label: 'Найти слово',
       rows,
       toKey: searchKey,
       rowText: ({ item }) => item.parsed.plain,
-      render: (found) => [table(['Слово', 'Яркость', 'Ошибки', 'Повторить'], found.map(wordRow))],
+      render: (found, update) => [table(WORD_COLUMNS.map((column) => sortHeader(column, update)), found.map(wordRow))],
     }),
     h('p', { class: 'muted' }, 'Чем ярче слово, тем лучше оно выучено и тем реже повторяется.'),
     h('h2', {}, 'Последние ошибки'),
